@@ -1,15 +1,12 @@
-
 The client and servers use a binary protocol to communicate.
 
 
 
---------
-NOTE:
+---
+NOTE: This base protocol is for a TCP connection.  An additional UDP protocol may be implemented which wraps this protocol.
+---
 
-This base protocol is for a TCP connection.  An additional UDP protocol may be implemented which wraps this protocol.
-----------
-
-
+# Intro
 
 The binary protocol is designed with performance in mind, but is still required to be flexible so that future changes to the protocol do not result in clients and servers of different versions being unable to communicate with each other.
 
@@ -22,17 +19,17 @@ Therefore some struct rules regarding future changes is required.
 * All strings are transmitted with a 4-byte int which indicates the length of the string, followed by
 * the string data itself.  Strings are not null-terminated.
 
-= The Header
+# The Header
 
 All communications begin with a 12-byte header.
-   ----------------|---------|------------------------------------------------------
-   |   Short Int   | 2 bytes |  Command (or Reply) Identifier                      |
-   |   Short Int   | 2 bytes |  Command being replied to (0 if not a reply)        |
-   |   Integer     | 4 bytes |  User specified ID                                  |
-   |   Integer     | 4 bytes |  Length of the data following this header (if any)  |
-   ----------------|---------|------------------------------------------------------
+   | Type        | Length  | Description                                         |
+   | ----------- | ------- |-----------------------------------------------------|
+   | Short Int   | 2 bytes |  Command (or Reply) Identifier                      |
+   | Short Int   | 2 bytes |  Command being replied to (0 if not a reply)        |
+   | Integer     | 4 bytes |  User specified ID                                  |
+   | Integer     | 4 bytes |  Length of the data following this header (if any)  |
 
-= Summary of Commands and Replies
+# Summary of Commands and Replies
 
 All commands require a reply.  A reply takes the same format as a command, and has the same
 12-byte header.  A command can generate different replies as needed.  A single 'command' will always 
