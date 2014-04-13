@@ -143,7 +143,9 @@ Note that some messages are commands, and some are replies.
 General acknowlegement.  Used when no data is returned.
 
 Payload:
-```none```
+```
+none
+```
 
 ***
 ### reply_fail
@@ -151,7 +153,9 @@ Payload:
 General failure reply.  Used when no data is returned.
 
 Payload:
-```none```
+```
+none
+```
 
 
 ***
@@ -175,7 +179,9 @@ This can be because the server is leaving the cluster.
 It contains the information of a different server to try.
 
 Payload:
-```string - server to use```
+```
+string - server to use
+```
 
 
 ***
@@ -207,7 +213,9 @@ It can be sent at any time without any impact to the connection, but it will tri
 command_serverlist and command_hashmasks to be sent.
 
 Payload:
-```none```
+```
+none
+```
 
 Replies:
 ```
