@@ -83,31 +83,33 @@ The commands and replies are:
 |  3100 | command_sync_key |
 
 
+```
 Note: To promote performance on the server, CommandID's less than 1000 do not require access to the
       clustered data.  CommandID's over 1000 internally require pipeline locks and need to be done
       in sequence.  The sub-1000 commands do not, and can be handled without going through the more
       expensive processing pipeline.
+```
 
 
 
-
-DATA PRIMITIVES
+# DATA PRIMITIVES
 
 Different kinds of data can be stored in the cluster.  Several primitives are handled directly.  
 In the event that these primitives are not enough, anything can be stored as a binary blob, which 
 can be any kind of serialized object.  If you serialize using a portable object notation (such as 
 POF, JSON, etc), you can put whatever complex objects that you want in there.
 
+```
 Hint:
-    These data types are also used for parameter passing in network operations.
+These data types are also used for parameter passing in network operations.
+```
     
 | Type    | Bytes      | Details                                                                   |
 | ------- | ---------- | ------------------ |
 | Short   |  2         | A 16-bit integer, only used in command parameters.  Not a storable type.  |
 | Integer |  4         | A regular (32-bit) integer, signed.   Not a storable type.                |
 | Long    |  8         | A long (64-bit) integer, signed.                                          |
-| String  |  4 + data  | A variable length string (max 2gb).                                       |
-|         |            | Integer is the length, followed by the data.                              |
+| String  |  4 + data  | A variable length string (max 2gb). \\ Integer is the length, followed by the data.                           |
 
 	
 NAMED ITEMS
@@ -724,6 +726,5 @@ Payload:
 -----------------------------------------------------------------------
 -----------------------------------------------------------------------
 -----------------------------------------------------------------------
-
 
 
