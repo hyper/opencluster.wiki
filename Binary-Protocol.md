@@ -39,6 +39,8 @@ a param that indicates the commandID that it is replying to.
 
 The commands and replies are:
 
+| ID    | Description |
+| ----- | ------------ |
 |  1    | reply_ack |
 |  2    | reply_fail |
 |  3    | reply_failinfo |
