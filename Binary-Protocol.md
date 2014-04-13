@@ -1,1 +1,733 @@
-Binary Protocol
+
+The client and servers use a binary protocol to communicate.
+
+
+
+--------
+NOTE:
+
+This base protocol is for a TCP connection.  An additional UDP protocol may be implemented which wraps this protocol.
+----------
+
+
+
+The binary protocol is designed with performance in mind, but is still required to be flexible so that future changes to the protocol do not result in clients and servers of different versions being unable to communicate with each other.
+
+Therefore some struct rules regarding future changes is required.
+* When a protocol command or reply is published, changes (including behaviour) will not be made to those operations.
+* If new functionality is required; new commands (and possibly replies) are required.  Do not make changes (or even expand) existing commands and replies.  Do not add new  replies to an existing command.
+* If you want different data in a reply from an existing command, then you need to create a new command.  When a client submits a command, it expects the certain replies to be in a particular format, and should not recieve something different.
+* Communications are broken up into two steps.  A 'command' which could otherwise be called a request, and a 'Reply'.   A command should always result in a single reply. If a command should result in a number of logical peices (such as retrieving a full map), then those peices would be wrapped in a container within the reply.  
+* All integers are to be transmitted using network-byte-order.
+* All strings are transmitted with a 4-byte int which indicates the length of the string, followed by
+* the string data itself.  Strings are not null-terminated.
+
+= The Header
+
+All communications begin with a 12-byte header.
+   ----------------|---------|------------------------------------------------------
+   |   Short Int   | 2 bytes |  Command (or Reply) Identifier                      |
+   |   Short Int   | 2 bytes |  Command being replied to (0 if not a reply)        |
+   |   Integer     | 4 bytes |  User specified ID                                  |
+   |   Integer     | 4 bytes |  Length of the data following this header (if any)  |
+   ----------------|---------|------------------------------------------------------
+
+= Summary of Commands and Replies
+
+All commands require a reply.  A reply takes the same format as a command, and has the same
+12-byte header.  A command can generate different replies as needed.  A single 'command' will always 
+return a single 'reply', although it may trigger further commands to come.  The reply will include 
+a param that indicates the commandID that it is replying to.
+
+The commands and replies are:
+
+  1    | reply_ack
+  2    | reply_fail
+  3    | reply_failinfo
+  4    | reply_tryelsewhere
+  9    | reply_unknown
+  10   | command_hello
+  11   | command_capabilities
+  15   | command_shuttingdown
+  20   | command_goodbye
+  30   | command_ping
+  50   | command_serverhello
+  100  | command_server_info
+  120  | command_hashmask
+  200  | comannd_req_loadlevel
+  210  | reply_loadlevels
+  300  | command_accept_bucket
+  305  | reply_cant_accept_bucket
+  310  | reply_accepting_bucket
+  320  | command_control_bucket
+  330  | reply_control_bucket_complete
+  340  | command_finalise_migration
+  345  | reply_migration_complete
+  346  | reply_migration_failed
+  350  | command_release_bucket
+  1000 | command_lock
+  1010 | command_unlock
+  2000 | command_set_int
+  2020 | command_set_string
+  2100 | command_get_int
+  2120 | command_get_string
+  2200 | command_get_type
+  2300 | command_int_incr
+  2305 | command_int_decr
+  2400 | command_list_add
+  2410 | command_list_remove
+  2900 | command_set_key
+  2910 | command_get_key
+  3000 | command_sync_int
+  3020 | command_sync_string
+  3100 | command_sync_key
+
+
+Note: To promote performance on the server, CommandID's less than 1000 do not require access to the
+      clustered data.  CommandID's over 1000 internally require pipeline locks and need to be done
+      in sequence.  The sub-1000 commands do not, and can be handled without going through the more
+      expensive processing pipeline.
+
+
+
+
+DATA PRIMITIVES
+
+Different kinds of data can be stored in the cluster.  Several primitives are handled directly.  
+In the event that these primitives are not enough, anything can be stored as a binary blob, which 
+can be any kind of serialized object.  If you serialize using a portable object notation (such as 
+POF, JSON, etc), you can put whatever complex objects that you want in there.
+
+Hint:
+    These data types are also used for parameter passing in network operations.
+    
+
+	+---------+------------+---------------------------------------------------------------------------+
+	| Type    | Bytes      | Details                                                                   |
+	+---------+------------+---------------------------------------------------------------------------+
+	| Short   |  2         | A 16-bit integer, only used in command parameters.  Not a storable type.  |
+	| Integer |  4         | A regular (32-bit) integer, signed.   Not a storable type.                |
+	| Long    |  8         | A long (64-bit) integer, signed.                                          |
+	| String  |  4 + data  | A variable length string (max 2gb).                                       |
+	|         |            | Integer is the length, followed by the data.                              |
+	+---------+------------+---------------------------------------------------------------------------+
+
+	
+NAMED ITEMS
+
+	
+
+DATA OPERATIONS
+
+Operations on data in the cluster can be done within the cluster, reducing the need for a client to GET a value, modify it, and SET it again.
+
+  Integers
+    addition
+    subtraction
+    
+    
+  Lists (Strings)
+    Add - add a string to the list
+    Check - check to see if a string is in the list (client provides a hash of the string, rather than the whole string)
+    Remove - remove a string from the list (client provides a hash of the string, rather than the whole string)
+
+
+
+
+MESSAGE STRUCTURES.
+
+Note that some messages are commands, and some are replies.
+
+
+-----------------------------------------------------------------------
+reply_ack (1)
+
+General acknowlegement.  Used when no data is returned.
+
+Payload:
+  none
+
+
+
+-----------------------------------------------------------------------
+reply_fail (2)
+
+General failure reply.  Used when no data is returned.
+
+Payload:
+  none
+
+
+-----------------------------------------------------------------------
+reply_failinfo (3)
+
+General failure reply, to indicate that something failed, but this time return an error code and a
+descriptive string.
+
+Payload:
+  integer - error code.  
+  string  - descriptive string of the failure.
+
+
+-----------------------------------------------------------------------
+reply_tryelsewhere (4)
+
+This reply is returned when the server is unable to respond with the data requested. 
+This can be because the server is leaving the cluster.
+ 
+It contains the information of a different server to try.
+
+Payload:
+  string - server to use
+
+In response of:
+  hello(10), if the server is shutting down, or not accepting client connections.
+
+
+
+-----------------------------------------------------------------------
+reply_unknown (9)
+
+This reply is returned when the command was not known on the server.  If the 
+client is using a newer protocol that has newer commands, and it sends one to a 
+server that doesn't understand it, the server will send this reply.  The client 
+library will need to be smart enough to handle these capabilities correctly.  
+
+This is only to be used as a reply.  There should be no such thing as a 'reply' 
+that is not known.
+
+Payload:
+  short int - command that was attempted.
+
+In response of:
+  any command that it doesn't recognise.
+
+
+
+-----------------------------------------------------------------------
+command_hello (10)
+
+This command is used by clients when they connect to a node. 
+It does not contain any additional information, so it remains merely a header.
+Calling a 'hello' will also result in 'serverlist' and 'hashmasks' information to follow as
+seperate commands to the client.
+
+It can be sent at any time without any impact to the connection, but it will trigger the 
+command_serverlist and command_hashmasks to be sent.
+
+Payload:
+  none
+
+Replies:
+  reply_ack(1), on success.
+  reply_tryelsewhere(4), if the server is shutting down, or not accepting client connections.
+
+
+
+
+-----------------------------------------------------------------------
+command_capabilities (11)
+
+This command is used by clients and servers to ensure that the other end knows certain 
+commands.  By providing the commandID, the server will respond with an 'ack', or an 'unknown' 
+depending on if it knows it or not.   This can be used to avoid using certain commands 
+the server doesn't know how to handle.
+
+Payload:
+  short int - command
+
+Replies:
+  reply_ack(1), if the command is accepted.
+  reply_fail(2), if the command is not known.
+
+
+
+-----------------------------------------------------------------------
+command_shutting_down (15)
+
+This command is used by server to tell other nodes that it is shutting down. 
+
+It does not contain any additional information, so it remains merely a header.
+
+When a node receives this command from another node, it will mark that node as shutting down and 
+will not attempt to move buckets to it, will remove that node as a backup to any other buckets.  It 
+will also mark the node to not try and connect to it for a while.
+
+Payload:
+  none
+
+Replies:
+  reply_ack(1), there is no failure condition that will mean anything.
+
+
+-----------------------------------------------------------------------
+command_goodbye (20)
+
+This command is used by servers or clients to indicate that the connection is about to be
+dropped. 
+
+It does not contain any additional information, so it remains merely a header.
+When an ack(1) is received, the connection can be closed.
+If this is sent from a client, it will cause all registered events for this client to be cleared,
+buffers to be reduced, and so on.  If the client sends a goodbye and then changes its mind, its
+capabilities will be diminished, and the server may drop the connection anyway.
+If this is sent from a server to a client, it will attempt to wait for an ack(1) from the client,
+but if the client takes too long to respond, it will drop the connection anyway.
+If this is sent from a server to a server, then certain synchronisations should already be in
+place, but any that are outstanding will need to be resolved.
+
+Type of message:
+  Command
+
+Conditions of use:
+  Sent from client to server. 
+  Sent from server to client.
+  Sent from server to server.
+
+Payload:
+  none
+
+Replies:
+  ack(1), there is no failure condition that will mean anything.
+
+
+
+
+
+-----------------------------------------------------------------------
+command_ping
+
+This command is used to ensure that the server node is responding.  The client can send it
+periodically if it wants, and the servers will send it to each other from time to time.
+
+Payload:
+  none
+
+Replies:
+  reply_ack(1), there is no failure condition that will mean anything.
+
+
+
+
+
+-----------------------------------------------------------------------
+command_server_hello
+
+This command is used by a server when it is connecting to another server.  It will include the
+connection string so that the cluster can publish it to clients and other servers. 
+
+NOTE: the string it provides is an address, and that address should be resolvable to all the other 
+      server nodes in the cluster, and potentially clients as well (although client connections are 
+      only mandatory if it is using a method where it talks directly to each server node rather than 
+      relaying through a single one).
+
+Conditions of use:
+  Sent from server to server.
+
+Payload:
+  string - connect info (normally in the form "IP:port", but can be any resolvable standard format)
+
+Replies:
+  reply_ack(1)
+  reply_tryelsewhere(4), if the server is shutting down, or not accepting client connections.
+
+
+
+
+-----------------------------------------------------------------------
+command_server_info
+
+Sends information about a server that is in the cluster to another node or client.  Normally is sent 
+when a client or node connects, and needs a list of all the server nodes in the cluster.  The client 
+should attempt to connect to each server that it knows about.
+
+Conditions of use:
+  Sent from server to server.
+  Sent from server to cient.
+
+Payload:
+  string - connect info (normally in the form "IP:port", but can be any resolvable standard format)
+
+Replies:
+  reply_ack
+
+
+
+
+-----------------------------------------------------------------------
+command_hashmask
+
+Sends an updated hashmask.
+
+Conditions of use:
+  Sent from server to server.
+  Sent from server to client.
+
+Payload:
+  long - mask
+  long - hash
+  integer - instance count (-1 = not hosted, 0 = primary, 1 or more = backup).
+
+Replies:
+  reply_ack
+
+
+-----------------------------------------------------------------------
+command_req_loadlevels
+
+Requests a server for its loadlevels.
+
+Conditions of use:
+  Sent from server to server.
+  
+Payload:
+  none
+
+Replies:
+  reply_loadlevels
+
+
+
+
+-----------------------------------------------------------------------
+reply_loadlevels
+
+Reply with the nodes current load levels.  This is used to determine if the data in the cluster 
+needs to be balanced.
+
+Payload:
+  integer - number of primary buckets
+  integer - number of backup buckets
+  integer - transfer states (0 = not currently transferring a bucket, 1 = currently transferring a bucket).
+
+
+  
+
+-----------------------------------------------------------------------
+command_accept_bucket
+
+Tells a node start accepting data for a hash.
+
+Type of message:
+  Command
+
+Payload:
+  long - mask
+  long - hash (bucket)
+
+Replies:
+  reply_accepting_bucket - if it can accept a bucket
+  reply_cant_accept_bucket - if it cannot accept a bucket.
+
+
+
+-----------------------------------------------------------------------
+reply_cant_accept_bucket
+
+Indicates that the node cant accept the bucket.  Doesn't need to give a reason, but it could be 
+because the node already has that bucket in some way, or it is currently in the process of 
+transferring another bucket.
+
+Payload:
+  long - mask
+  long - hash (bucket)
+
+
+
+-----------------------------------------------------------------------
+reply_accepting_bucket
+
+Indicates that the node is now accepting the transfer of that bucket.
+
+Payload:
+  long - mask
+  long - hash (bucket)
+
+
+
+
+-----------------------------------------------------------------------
+command_control_bucket
+
+Used by a node that is switching control with the other node.  The level indicates what the target 
+should be after this completes.  So if level is 0, then the target must currently be level 1.  If 
+the level is 1, then the target must currently be level 0.
+
+Payload:
+  long - mask
+  long - hash (bucket)
+  integer - level
+
+Replies:
+  reply_control_bucket_complete
+  reply_control_bucket_failed
+  
+-----------------------------------------------------------------------
+reply_control_bucket_complete
+
+Indicates that the process of transferring control of a bucket (either primary or secondary) has 
+completed.
+
+Payload:
+  long - mask
+  long - hash (bucket)
+
+  
+-----------------------------------------------------------------------
+reply_control_bucket_failed
+
+The process for completing the control of a bucket failed.  This could be due to invalid data, or a 
+bucket split within the cluster.  The originating server should clear out the data involved in the 
+migration and allow loadlevels to initiate the process again.
+
+Payload:
+  long - mask
+  long - hash (bucket)
+  
+
+-----------------------------------------------------------------------
+command_finalise_migration
+
+Used by a node that has migrated a bucket to another server.  When all the data has been migrated, 
+this command will tell the other node that all data is migrated, and it is now either a primary or a 
+backup, and the alternate node is X.
+
+Payload:
+  long - mask
+  long - hash (bucket)
+  integer - level
+  string  - alternate data node (source or backup depending on level)
+
+Replies:
+  reply_migration_complete
+  reply_migration_failed
+
+-----------------------------------------------------------------------
+reply_migration_complete
+
+Indicates that the process of transferring control of a bucket (either primary or secondary) has completed.
+
+Payload:
+  long - mask
+  long - hash (bucket)
+
+  
+-----------------------------------------------------------------------
+reply_migration_failed
+
+The process for completing the migration of a bucket failed.  This could be due to invalid data, or 
+a bucket split within the cluster.  The originating server should clear out the data involved in the 
+migration and allow loadlevels to initiate the process again.
+
+Payload:
+  long - mask
+  long - hash (bucket)
+  
+
+
+-----------------------------------------------------------------------
+command_release_bucket
+
+Server node telling another node to release control of a bucket.  This is only valid if the node 
+that sent it is the primary node for that bucket.   This would be used when the primary node is 
+
+Payload:
+  long - mask
+  long - hash (bucket)
+
+Replies:
+
+
+-----------------------------------------------------------------------
+promote_bucket(400)
+
+Used by the master of a bucket, to promote a backup copy to be the master.  
+
+Payload:
+  long - mask
+  long - hash (bucket)
+
+-----------------------------------------------------------------------
+remove_bucket(420)
+
+Used by the master of a bucket, to tell a backup copy that it is no longer needed and can be 
+destroyed.  The backup copy should not have any subscriptions or anything, so it doesn't need any 
+special information about where the master bucket is, although it should already know that from the 
+HASHMASK updates.
+erin@token.com.au
+
+Payload:
+  long - mask
+  long - hash (bucket)
+
+
+-----------------------------------------------------------------------
+set_int(2000)
+
+Set an integer (64-bit) key/value, overwriting if it exists.
+
+Payload:
+  long    - map hash (0 for non-map items)
+  long    - key hash
+  integer - expires (in seconds from now, 0 means it never expires)
+  long    - value (to be stored).
+
+Replies:
+  ack(1)
+  tryelsewhere(4), if the server is shutting down, or not accepting client connections.
+
+
+
+-----------------------------------------------------------------------
+  2020  set_string   set a variable length string key/value.
+-----------------------------------------------------------------------
+get_int(2100)
+
+get an integer (64-bit) key/value pair.
+
+Payload:
+  long - map hash (0 for non-map items)
+  long - key hash
+
+Replies:
+  data_int(2105), return the integer data.
+  nack(), if that data doesnt exist or has been expired.
+  tryelsewhere(4), if the bucket is being served by a different server.
+  
+
+-----------------------------------------------------------------------
+data_int(2105)
+
+The integer (64-bit) result from a key lookup
+
+Reply.
+
+Payload:
+  long - map hash (0 for non-map items)
+  long - key hash
+  long - value
+
+  
+
+-----------------------------------------------------------------------
+  2120  get_string   get a variable length string key/value.
+-----------------------------------------------------------------------
+  2200  get_type     get the type of the data.
+
+
+-----------------------------------------------------------------------
+command_sync_int(3000) 
+
+Migrate an integer (64-bit) key/value, overwriting if it exists.
+
+Payload:
+  long - map hash
+  long - key hash
+  integer - expires (in seconds from now, 0 means it never expires)
+  long - value (to be stored).
+
+Replies:
+  reply_sync_ack(3005)
+  reply_sync_fail(3006)
+  reply_tryelsewhere(4), if the server is shutting down, or not accepting client connections.
+
+-----------------------------------------------------------------------
+reply_sync_ack(3005)
+
+Acknowledge a sync operation, providing the information to indicate which sync operation was successful.
+
+Payload:
+  long - map hash
+  long - key hash
+
+-----------------------------------------------------------------------
+reply_sync_fail(3006)
+
+A sync operation failed.  This could be for any number of reasons.  Such as the server going 
+offline, or the buckets have been split and this bucket no longer is valid.
+
+Payload:
+  long - map hash
+  long - key hash
+
+
+
+-----------------------------------------------------------------------
+command_sync_string(3020)
+
+Migrate an string key/value, overwriting if it exists.
+
+Payload:
+  long - map hash
+  long - key hash
+  integer - expires (in seconds from now, 0 means it never expires)
+  string - value (to be stored).
+
+Replies:
+  reply_sync_ack
+  reply_sync_fail
+  reply_tryelsewhere; if the server is shutting down, or not accepting client connections.
+
+-----------------------------------------------------------------------
+command_sync_key
+
+Each hash potentially has a readable name associated with it, provided by the client.  We dont need 
+to include it with every single update, but for new items we will need to provide it.
+
+Payload:
+  long - key or map hash
+  string  - name
+
+Replies:
+  reply_ack
+  reply_tryelsewhere, if the server is shutting down, or not accepting client connections.
+
+
+-----------------------------------------------------------------------
+command_sync_name
+
+Each hash has either a readable name or an integer associated with it, provided by the client.  We 
+dont need to include it with every single update, but for new items we will need to provide it.
+
+Payload:
+  long - key hash
+  long - user index
+
+Replies:
+  ack(1)
+  tryelsewhere(4), if the server is shutting down, or not accepting client connections.
+
+
+-----------------------------------------------------------------------
+sync_name_ack(3105) [REPLY]
+
+Acknowledge a sync name operation, providing the information to indicate which sync operation was successful.
+
+Payload:
+  long - key hash
+
+-----------------------------------------------------------------------
+sync_name_fail(3106) [REPLY]
+
+A sync operation failed.  This could be for any number of reasons.  Such as the server going 
+offline, or the buckets have been split and this bucket no longer is valid.
+
+Payload:
+  long - key hash
+
+
+
+-----------------------------------------------------------------------
+-----------------------------------------------------------------------
+-----------------------------------------------------------------------
+-----------------------------------------------------------------------
+-----------------------------------------------------------------------
+-----------------------------------------------------------------------
+-----------------------------------------------------------------------
+-----------------------------------------------------------------------
+-----------------------------------------------------------------------
+-----------------------------------------------------------------------
+
+
+
+

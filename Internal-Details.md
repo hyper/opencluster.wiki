@@ -1,1 +1,5 @@
-Internal Details.
+
+
+* [Binary Protocol](Binary-Protocol)
+
+
