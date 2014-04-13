@@ -2,9 +2,9 @@ The client and servers use a binary protocol to communicate.
 
 
 
----
-NOTE: This base protocol is for a TCP connection.  An additional UDP protocol may be implemented which wraps this protocol.
----
+```
+This base protocol is for a TCP connection.  An additional UDP protocol may be implemented which wraps this protocol.
+```
 
 # Intro
 
