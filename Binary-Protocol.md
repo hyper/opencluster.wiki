@@ -41,7 +41,7 @@ The commands and replies are:
 
 | ID    | Description |
 | ----- | ------------ |
-|  1    | reply_ack |
+|  1    | [reply_ack](#reply_ack) |
 |  2    | reply_fail |
 |  3    | reply_failinfo |
 |  4    | reply_tryelsewhere |
@@ -109,14 +109,14 @@ These data types are also used for parameter passing in network operations.
 | Short   |  2         | A 16-bit integer, only used in command parameters.  Not a storable type.  |
 | Integer |  4         | A regular (32-bit) integer, signed.   Not a storable type.                |
 | Long    |  8         | A long (64-bit) integer, signed.                                          |
-| String  |  4 + data  | A variable length string (max 2gb). \\ Integer is the length, followed by the data.                           |
+| String  |  4 + data  | A variable length string (max 2gb). Integer is the length, followed by the data. |
 
 	
-NAMED ITEMS
+# NAMED ITEMS
 
 	
 
-DATA OPERATIONS
+# DATA OPERATIONS
 
 Operations on data in the cluster can be done within the cluster, reducing the need for a client to GET a value, modify it, and SET it again.
 
@@ -133,43 +133,41 @@ Operations on data in the cluster can be done within the cluster, reducing the n
 
 
 
-MESSAGE STRUCTURES.
+# MESSAGE STRUCTURES.
 
 Note that some messages are commands, and some are replies.
 
 
------------------------------------------------------------------------
-reply_ack (1)
-
+***
+### reply_ack
 General acknowlegement.  Used when no data is returned.
 
 Payload:
-  none
+```none```
 
-
-
------------------------------------------------------------------------
-reply_fail (2)
+***
+### reply_fail
 
 General failure reply.  Used when no data is returned.
 
 Payload:
-  none
+```none```
 
 
------------------------------------------------------------------------
-reply_failinfo (3)
+***
+### reply_failinfo
 
 General failure reply, to indicate that something failed, but this time return an error code and a
 descriptive string.
 
 Payload:
-  integer - error code.  
-  string  - descriptive string of the failure.
+```
+integer - error code.  
+string  - descriptive string of the failure.
+```
 
-
------------------------------------------------------------------------
-reply_tryelsewhere (4)
+***
+### reply_tryelsewhere
 
 This reply is returned when the server is unable to respond with the data requested. 
 This can be because the server is leaving the cluster.
@@ -177,15 +175,11 @@ This can be because the server is leaving the cluster.
 It contains the information of a different server to try.
 
 Payload:
-  string - server to use
-
-In response of:
-  hello(10), if the server is shutting down, or not accepting client connections.
+```string - server to use```
 
 
-
------------------------------------------------------------------------
-reply_unknown (9)
+***
+### reply_unknown 
 
 This reply is returned when the command was not known on the server.  If the 
 client is using a newer protocol that has newer commands, and it sends one to a 
@@ -196,15 +190,13 @@ This is only to be used as a reply.  There should be no such thing as a 'reply'
 that is not known.
 
 Payload:
-  short int - command that was attempted.
-
-In response of:
-  any command that it doesn't recognise.
-
+```
+short int - command that was attempted.
+```
 
 
------------------------------------------------------------------------
-command_hello (10)
+***
+### command_hello
 
 This command is used by clients when they connect to a node. 
 It does not contain any additional information, so it remains merely a header.
@@ -215,12 +207,13 @@ It can be sent at any time without any impact to the connection, but it will tri
 command_serverlist and command_hashmasks to be sent.
 
 Payload:
-  none
+```none```
 
 Replies:
-  reply_ack(1), on success.
-  reply_tryelsewhere(4), if the server is shutting down, or not accepting client connections.
-
+```
+reply_ack(1), on success.
+reply_tryelsewhere(4), if the server is shutting down, or not accepting client connections.
+```
 
 
 
