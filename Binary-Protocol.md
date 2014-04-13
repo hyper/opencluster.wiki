@@ -39,46 +39,46 @@ a param that indicates the commandID that it is replying to.
 
 The commands and replies are:
 
-|  1    | reply_ack
-|  2    | reply_fail
-|  3    | reply_failinfo
-|  4    | reply_tryelsewhere
-|  9    | reply_unknown
-|  10   | command_hello
-|  11   | command_capabilities
-|  15   | command_shuttingdown
-|  20   | command_goodbye
-|  30   | command_ping
-|  50   | command_serverhello
-|  100  | command_server_info
-|  120  | command_hashmask
-|  200  | comannd_req_loadlevel
-|  210  | reply_loadlevels
-|  300  | command_accept_bucket
-|  305  | reply_cant_accept_bucket
-|  310  | reply_accepting_bucket
-|  320  | command_control_bucket
-|  330  | reply_control_bucket_complete
-|  340  | command_finalise_migration
-|  345  | reply_migration_complete
-|  346  | reply_migration_failed
-|  350  | command_release_bucket
-|  1000 | command_lock
-|  1010 | command_unlock
-|  2000 | command_set_int
-|  2020 | command_set_string
-|  2100 | command_get_int
-|  2120 | command_get_string
-|  2200 | command_get_type
-|  2300 | command_int_incr
-|  2305 | command_int_decr
-|  2400 | command_list_add
-|  2410 | command_list_remove
-|  2900 | command_set_key
-|  2910 | command_get_key
-|  3000 | command_sync_int
-|  3020 | command_sync_string
-|  3100 | command_sync_key
+|  1    | reply_ack |
+|  2    | reply_fail |
+|  3    | reply_failinfo |
+|  4    | reply_tryelsewhere |
+|  9    | reply_unknown |
+|  10   | command_hello |
+|  11   | command_capabilities |
+|  15   | command_shuttingdown |
+|  20   | command_goodbye |
+|  30   | command_ping |
+|  50   | command_serverhello |
+|  100  | command_server_info |
+|  120  | command_hashmask |
+|  200  | comannd_req_loadlevel |
+|  210  | reply_loadlevels |
+|  300  | command_accept_bucket |
+|  305  | reply_cant_accept_bucket |
+|  310  | reply_accepting_bucket |
+|  320  | command_control_bucket |
+|  330  | reply_control_bucket_complete |
+|  340  | command_finalise_migration |
+|  345  | reply_migration_complete |
+|  346  | reply_migration_failed |
+|  350  | command_release_bucket |
+|  1000 | command_lock |
+|  1010 | command_unlock |
+|  2000 | command_set_int |
+|  2020 | command_set_string |
+|  2100 | command_get_int |
+|  2120 | command_get_string |
+|  2200 | command_get_type |
+|  2300 | command_int_incr |
+|  2305 | command_int_decr |
+|  2400 | command_list_add |
+|  2410 | command_list_remove  |
+|  2900 | command_set_key |
+|  2910 | command_get_key |
+|  3000 | command_sync_int |
+|  3020 | command_sync_string |
+|  3100 | command_sync_key |
 
 
 Note: To promote performance on the server, CommandID's less than 1000 do not require access to the
@@ -99,16 +99,13 @@ POF, JSON, etc), you can put whatever complex objects that you want in there.
 Hint:
     These data types are also used for parameter passing in network operations.
     
-
-	+---------+------------+---------------------------------------------------------------------------+
-	| Type    | Bytes      | Details                                                                   |
-	+---------+------------+---------------------------------------------------------------------------+
-	| Short   |  2         | A 16-bit integer, only used in command parameters.  Not a storable type.  |
-	| Integer |  4         | A regular (32-bit) integer, signed.   Not a storable type.                |
-	| Long    |  8         | A long (64-bit) integer, signed.                                          |
-	| String  |  4 + data  | A variable length string (max 2gb).                                       |
-	|         |            | Integer is the length, followed by the data.                              |
-	+---------+------------+---------------------------------------------------------------------------+
+| Type    | Bytes      | Details                                                                   |
+| ------- | ---------- | ------------------ |
+| Short   |  2         | A 16-bit integer, only used in command parameters.  Not a storable type.  |
+| Integer |  4         | A regular (32-bit) integer, signed.   Not a storable type.                |
+| Long    |  8         | A long (64-bit) integer, signed.                                          |
+| String  |  4 + data  | A variable length string (max 2gb).                                       |
+|         |            | Integer is the length, followed by the data.                              |
 
 	
 NAMED ITEMS
@@ -725,7 +722,6 @@ Payload:
 -----------------------------------------------------------------------
 -----------------------------------------------------------------------
 -----------------------------------------------------------------------
-
 
 
 
