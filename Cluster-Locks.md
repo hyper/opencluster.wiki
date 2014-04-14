@@ -6,18 +6,18 @@ being modified when it can interfere with another operation.
 OpenCluster provides two different kinds of locks.  Both behave very 
 differently and should be applied when appropriate.
 
-Named Locks
-	A normal lock which is given a name. It does not physically lock 
-	any data stored in the cluster, but it allows the developer to 
-	group actions.   These work similar to a Mutex in a threading 
-	model.
+### Named Locks 
+A normal lock which is given a name. It does not physically lock 
+any data stored in the cluster, but it allows the developer to 
+group actions.   These work similar to a Mutex in a threading 
+model.
 
 
-Special Locks (or Restrictive Lock)
-	A special lock that allows a developer to actually lock down 
-	a number of keys and the cluster will block access to those keys 
-	while the lock is in place.  These work similar to the LOCK 
-	TABLES operation in MySQL.
+### Special Locks (or Restrictive Lock)
+A special lock that allows a developer to actually lock down 
+a number of keys and the cluster will block access to those keys 
+while the lock is in place.  These work similar to the LOCK 
+TABLES operation in MySQL.
 	
 
 Both locks are distributed based on the resolved hash of the name, in 
