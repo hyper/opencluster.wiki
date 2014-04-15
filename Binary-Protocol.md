@@ -146,9 +146,8 @@ Note that some messages are commands, and some are replies.
 General acknowlegement.  Used when no data is returned.
 
 Payload:
-```
-none
-```
+* none
+
 
 ***
 ### reply_fail
@@ -156,9 +155,8 @@ none
 General failure reply.  Used when no data is returned.
 
 Payload:
-```
-none
-```
+* none
+
 
 
 ***
@@ -168,10 +166,9 @@ General failure reply, to indicate that something failed, but this time return a
 descriptive string.
 
 Payload:
-```
-integer - error code.  
-string  - descriptive string of the failure.
-```
+* integer - error code.  
+* string  - descriptive string of the failure.
+
 
 ***
 ### reply_tryelsewhere
@@ -182,9 +179,8 @@ This can be because the server is leaving the cluster.
 It contains the information of a different server to try.
 
 Payload:
-```
-string - server to use
-```
+* string - server to use
+
 
 
 ***
@@ -199,9 +195,8 @@ This is only to be used as a reply.  There should be no such thing as a 'reply'
 that is not known.
 
 Payload:
-```
-short int - command that was attempted.
-```
+* short int - command that was attempted.
+
 
 
 ***
@@ -212,15 +207,12 @@ It does not contain any additional information, so it remains merely a header.
 It can be sent at any time without any impact to the connection.
 
 Payload:
-```
-none
-```
+* none
 
 Replies:
-```
-[reply_ack](#reply_ack); on success.
-[reply_tryelsewhere](#reply_tryelsewhere); if the server is shutting down, or not accepting client connections.
-```
+* [reply_ack](#reply_ack); on success.
+* [reply_tryelsewhere](#reply_tryelsewhere); if the server is shutting down, or not accepting client connections.
+
 
 ***
 ### command_capabilities
@@ -236,15 +228,13 @@ merely a way for a client to determine if a server supports a particular command
 prior to actually attempting to perform that particular plan.
 
 Payload:
-```
-short int - command
-```
+* short int - command
+
 
 Replies:
-```
-[reply_ack](#reply_ack); if the command is accepted.
-[reply_fail](#reply_fail); if the command is not known.
-```
+* [reply_ack](#reply_ack); if the command is accepted.
+* [reply_fail](#reply_fail); if the command is not known.
+
 
 ***
 ### command_shutting_down
@@ -256,14 +246,12 @@ This command is used by server to tell other nodes that it is shutting down.
 * It will also mark the node to not try and connect to it for a while (or at all?).
 
 Payload:
-```
-none
-```
+* none
+
 
 Replies:
-```
-[reply_ack](#reply_ack); there is no failure condition that will mean anything.
-```
+* [reply_ack](#reply_ack); there is no failure condition that will mean anything.
+
 
 ***
 ### command_goodbye
@@ -279,14 +267,12 @@ dropped.
 * If this is sent from a server to a server, then certain synchronisations should already be in place, but any that are outstanding will need to be resolved.
 
 Payload:
-```
-none
-```
+* none
+
 
 Replies:
-```
-[reply_ack](#reply_ack); there is no failure condition that will mean anything.
-```
+* [reply_ack](#reply_ack); there is no failure condition that will mean anything.
+
 
 ***
 ### command_ping
@@ -295,14 +281,12 @@ This command is used to ensure that the server node is responding.  The client c
 periodically if it wants, and the servers will send it to each other from time to time.
 
 Payload:
-```
-none
-```
+* none
+
 
 Replies:
-```
-[reply_ack](#reply_ack); there is no failure condition that will mean anything.
-```
+* [reply_ack](#reply_ack); there is no failure condition that will mean anything.
+
 
 ***
 ### command_server_hello
