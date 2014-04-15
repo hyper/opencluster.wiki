@@ -32,55 +32,58 @@ All communications begin with a 12-byte header.
 
 # Summary of Commands and Replies
 
-All commands require a reply.  A reply takes the same format as a command, and has the same
-12-byte header.  A command can generate different replies as needed.  A single 'command' will always 
-return a single 'reply', although it may trigger further commands to come.  The reply will include 
-a param that indicates the commandID that it is replying to.
+* All commands require a reply.  
+* A reply takes the same format as a command, and has the same 12-byte header.  
+* A command can generate different replies as needed.  
+* A single 'command' will always return a single 'reply', although it may trigger further commands to come.  
+* The reply will include a param that indicates the commandID that it is replying to.
 
 The commands and replies are:
 
-| ID    | Description |
-| ----- | ------------ |
-|  1    | [reply_ack](#reply_ack) |
-|  2    | [reply_fail](#reply_fail) |
-|  3    | [reply_failinfo](#reply_failinfo) |
-|  4    | [reply_tryelsewhere](#reply_tryelsewhere) |
-|  9    | [reply_unknown](#reply_unknown) |
-|  10   | [command_hello](#command_hello) |
-|  11   | [command_capabilities](#command_capabilities) |
-|  15   | [command_shuttingdown](#command_shuttingdown) |
-|  20   | [command_goodbye](#command_goodbye) |
-|  30   | [command_ping](#command_ping) |
-|  50   | [command_serverhello](#command_serverhello) |
-|  100  | [command_server_info](#command_server_info) |
-|  120  | [command_hashmask](#command_hashmask) |
-|  200  | [comannd_req_loadlevel](#comannd_req_loadlevel) |
-|  210  | [reply_loadlevels](#reply_loadlevels) |
-|  300  | [command_accept_bucket](#command_accept_bucket) |
-|  305  | [reply_cant_accept_bucket](#reply_cant_accept_bucket) |
-|  310  | [reply_accepting_bucket](#reply_accepting_bucket) |
-|  320  | [command_control_bucket](#command_control_bucket) |
-|  330  | [reply_control_bucket_complete](#reply_control_bucket_complete) |
-|  340  | [command_finalise_migration](#command_finalise_migration) |
-|  345  | [reply_migration_complete](#reply_migration_complete) |
-|  346  | [reply_migration_failed](#reply_migration_failed) |
-|  350  | [command_release_bucket](#command_release_bucket) |
-|  1000 | [command_lock](#command_lock) |
-|  1010 | [command_unlock] |
-|  2000 | command_set_int |
-|  2020 | command_set_string |
-|  2100 | command_get_int |
-|  2120 | command_get_string |
-|  2200 | command_get_type |
-|  2300 | command_int_incr |
-|  2305 | command_int_decr |
-|  2400 | command_list_add |
-|  2410 | command_list_remove  |
-|  2900 | command_set_key |
-|  2910 | command_get_key |
-|  3000 | command_sync_int |
-|  3020 | command_sync_string |
-|  3100 | command_sync_key |
+| ID   | Description |
+| ---- | ------------ |
+| 1    | [reply_ack](#reply_ack) |
+| 2    | [reply_fail](#reply_fail) |
+| 3    | [reply_failinfo](#reply_failinfo) |
+| 4    | [reply_tryelsewhere](#reply_tryelsewhere) |
+| 9    | [reply_unknown](#reply_unknown) |
+| 10   | [command_hello](#command_hello) |
+| 11   | [command_capabilities](#command_capabilities) |
+| 15   | [command_shuttingdown](#command_shuttingdown) |
+| 20   | [command_goodbye](#command_goodbye) |
+| 30   | [command_ping](#command_ping) |
+| 50   | [command_serverhello](#command_serverhello) |
+| 100  | [command_server_info](#command_server_info) |
+| 120  | [command_hashmask](#command_hashmask) |
+| 200  | [comannd_req_loadlevel](#comannd_req_loadlevel) |
+| 210  | [reply_loadlevels](#reply_loadlevels) |
+| 300  | [command_accept_bucket](#command_accept_bucket) |
+| 305  | [reply_cant_accept_bucket](#reply_cant_accept_bucket) |
+| 310  | [reply_accepting_bucket](#reply_accepting_bucket) |
+| 320  | [command_control_bucket](#command_control_bucket) |
+| 330  | [reply_control_bucket_complete](#reply_control_bucket_complete) |
+| 340  | [command_finalise_migration](#command_finalise_migration) |
+| 345  | [reply_migration_complete](#reply_migration_complete) |
+| 346  | [reply_migration_failed](#reply_migration_failed) |
+| 350  | [command_release_bucket](#command_release_bucket) |
+| 1000 | [command_lock](#command_lock) |
+| 1010 | [command_unlock](#command_unlock) |
+| 2000 | [command_set_int](#command_set_int) |
+| 2020 | [command_set_string](#command_set_string) |
+| 2100 | command_get_int |
+| 2120 | command_get_string |
+| 2200 | command_get_type |
+| 2300 | command_int_incr |
+| 2305 | command_int_decr |
+| 2400 | command_list_add |
+| 2410 | command_list_remove  |
+| 2800 | command_delete |
+| 2900 | command_set_key |
+| 2910 | command_get_key |
+| 2920 | command_purge_keys |
+| 3000 | command_sync_int |
+| 3020 | command_sync_string |
+| 3100 | command_sync_key |
 
 
 ```
@@ -206,11 +209,7 @@ short int - command that was attempted.
 
 This command is used by clients when they connect to a node. 
 It does not contain any additional information, so it remains merely a header.
-Calling a 'hello' will also result in 'serverlist' and 'hashmasks' information to follow as
-seperate commands to the client.
-
-It can be sent at any time without any impact to the connection, but it will trigger the 
-command_serverlist and command_hashmasks to be sent.
+It can be sent at any time without any impact to the connection.
 
 Payload:
 ```
@@ -219,118 +218,115 @@ none
 
 Replies:
 ```
-reply_ack(1), on success.
-reply_tryelsewhere(4), if the server is shutting down, or not accepting client connections.
+[reply_ack](#reply_ack); on success.
+[reply_tryelsewhere](#reply_tryelsewhere); if the server is shutting down, or not accepting client connections.
 ```
 
-
-
------------------------------------------------------------------------
-command_capabilities (11)
+***
+### command_capabilities
 
 This command is used by clients and servers to ensure that the other end knows certain 
 commands.  By providing the commandID, the server will respond with an 'ack', or an 'unknown' 
 depending on if it knows it or not.   This can be used to avoid using certain commands 
 the server doesn't know how to handle.
 
+No state of this operation will be made by the server.  It does not unlock 
+capabilities, nor put the server in any sort of compatibility mode.   It is 
+merely a way for a client to determine if a server supports a particular command 
+prior to actually attempting to perform that particular plan.
+
 Payload:
-  short int - command
+```
+short int - command
+```
 
 Replies:
-  reply_ack(1), if the command is accepted.
-  reply_fail(2), if the command is not known.
+```
+[reply_ack](#reply_ack); if the command is accepted.
+[reply_fail](#reply_fail); if the command is not known.
+```
 
-
-
------------------------------------------------------------------------
-command_shutting_down (15)
+***
+### command_shutting_down
 
 This command is used by server to tell other nodes that it is shutting down. 
 
-It does not contain any additional information, so it remains merely a header.
-
-When a node receives this command from another node, it will mark that node as shutting down and 
-will not attempt to move buckets to it, will remove that node as a backup to any other buckets.  It 
-will also mark the node to not try and connect to it for a while.
+* It does not contain any additional information, so it remains merely a header.
+* When a node receives this command from another node, it will mark that node as shutting down and will not attempt to move buckets to it, will remove that node as a backup to any other buckets.  
+* It will also mark the node to not try and connect to it for a while (or at all?).
 
 Payload:
-  none
+```
+none
+```
 
 Replies:
-  reply_ack(1), there is no failure condition that will mean anything.
+```
+[reply_ack](#reply_ack); there is no failure condition that will mean anything.
+```
 
-
------------------------------------------------------------------------
-command_goodbye (20)
+***
+### command_goodbye
 
 This command is used by servers or clients to indicate that the connection is about to be
 dropped. 
 
-It does not contain any additional information, so it remains merely a header.
-When an ack(1) is received, the connection can be closed.
-If this is sent from a client, it will cause all registered events for this client to be cleared,
-buffers to be reduced, and so on.  If the client sends a goodbye and then changes its mind, its
-capabilities will be diminished, and the server may drop the connection anyway.
-If this is sent from a server to a client, it will attempt to wait for an ack(1) from the client,
-but if the client takes too long to respond, it will drop the connection anyway.
-If this is sent from a server to a server, then certain synchronisations should already be in
-place, but any that are outstanding will need to be resolved.
-
-Type of message:
-  Command
-
-Conditions of use:
-  Sent from client to server. 
-  Sent from server to client.
-  Sent from server to server.
+* It does not contain any additional information, so it remains merely a header.
+* When a [reply_ack](#reply_ack) is received, the connection can be closed.
+* If this is sent from a client, it will cause all registered events for this client to be cleared, buffers to be reduced, and so on.  
+* If the client sends a goodbye and then changes its mind, its capabilities will be diminished, and the server may drop the connection anyway.
+* If this is sent from a server to a client, it will attempt to wait for a [reply_ack](#reply_ack) from the client, but if the client takes too long to respond, it will drop the connection anyway.
+* If this is sent from a server to a server, then certain synchronisations should already be in place, but any that are outstanding will need to be resolved.
 
 Payload:
-  none
+```
+none
+```
 
 Replies:
-  ack(1), there is no failure condition that will mean anything.
+```
+[reply_ack](#reply_ack); there is no failure condition that will mean anything.
+```
 
-
-
-
-
------------------------------------------------------------------------
-command_ping
+***
+### command_ping
 
 This command is used to ensure that the server node is responding.  The client can send it
 periodically if it wants, and the servers will send it to each other from time to time.
 
 Payload:
-  none
+```
+none
+```
 
 Replies:
-  reply_ack(1), there is no failure condition that will mean anything.
+```
+[reply_ack](#reply_ack); there is no failure condition that will mean anything.
+```
 
-
-
-
-
------------------------------------------------------------------------
-command_server_hello
+***
+### command_server_hello
 
 This command is used by a server when it is connecting to another server.  It will include the
 connection string so that the cluster can publish it to clients and other servers. 
 
-NOTE: the string it provides is an address, and that address should be resolvable to all the other 
+```
+NOTE: the string it provides is an address, and that address should be resolvable to all the other
       server nodes in the cluster, and potentially clients as well (although client connections are 
       only mandatory if it is using a method where it talks directly to each server node rather than 
       relaying through a single one).
-
-Conditions of use:
-  Sent from server to server.
+```
 
 Payload:
-  string - connect info (normally in the form "IP:port", but can be any resolvable standard format)
+```
+string - connect info (normally in the form "IP:port", but can be any resolvable standard format)
+```
 
 Replies:
-  reply_ack(1)
-  reply_tryelsewhere(4), if the server is shutting down, or not accepting client connections.
-
+```
+[reply_ack](#reply_ack)
+[reply_tryelsewhere](#reply_tryelsewhere); if the server is shutting down, or not accepting client connections.
+```
 
 
 
