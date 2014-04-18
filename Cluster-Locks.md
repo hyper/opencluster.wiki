@@ -6,14 +6,15 @@ being modified when it can interfere with another operation.
 OpenCluster provides two different kinds of locks.  Both behave very 
 differently and should be applied when appropriate.
 
-### Named Locks 
+# Named Locks 
 A normal lock which is given a name. It does not physically lock 
 any data stored in the cluster, but it allows the developer to 
 group actions.   These work similar to a Mutex in a threading 
 model.
 
 
-### Special Locks (or Restrictive Lock)
+
+# Special Locks (or Restrictive Lock)
 A special lock that allows a developer to actually lock down 
 a number of keys and the cluster will block access to those keys 
 while the lock is in place.  These work similar to the LOCK 
@@ -46,6 +47,15 @@ low, then locks could get dropped too quickly if a client is moving
 connections from server to server. Normally 15 seconds would be 
 appropriate.  Every situation is different though.
 
+
+
+## Client Implementation.
+
+### Setting a Named Lock
+
+The client has two options to set a lock.  NAME_LOCK or NAME_LOCK_WAIT.
+
+If the client chooses to do a NAME_LOCK operation, it will attempt to create the lock which provides a binary string as a name.   If the lock already exists, then it will return a fail.  The client can continue to attempt the lock, or it can register for when the lock is released.
 
 
 
