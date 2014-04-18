@@ -2,30 +2,15 @@ OpenCluster provides a distributed method for creating locks.
 
 Note: There is alternative method of storing data without the need of locks, called [Check and Set](Check-and-Set).
 
+Locks are an important synchronisation method to ensure that data isn't being modified when it can interfere with another operation.
 
-Locks are an important synchronisation method to ensure that data isn't 
-being modified when it can interfere with another operation.
+Lock are initiated with a binary string identifier, and receives a lock token which uniquely identifies that instance of the lock.  The lock token is used for all interactions with that lock.   It does not physically lock any data stored in the cluster, but it allows the developer to group actions.   These locks work similar to a Mutex in a threading model.
 
-Lock are initiated with a binary string identifier, and receives a lock token which uniquely identifies that instance of the lock.  The lock token is used for all interactions with that lock.   It does not physically lock any data stored in the cluster, but it allows the developer to 
-group actions.   These locks work similar to a Mutex in a threading 
-model.
+The locks are distributed within the cluster based on the resolved hash of the name, in the same way that key-hashes are.  In other words, the key indicates which server is responsible for the lock.
 
-The locks are distributed within the cluster based on the resolved hash of the name, in 
-the same way that key-hashes are.  In other words, the key indicates 
-which server is responsible for the lock.
+When a lock is requested, a unique code is returned, or otherwise called a token.  In order to unlock the lock, that token must be supplied.
 
-When a lock is requested, a unique code is returned.  In order to 
-unlock the lock, that unique code must be supplied.
-
-In traditional systems, when a client requests a lock from a 
-server, the client would need to maintain a connection to that server.  
-If the client loses the connection, the lock is released.  In 
-OpenCluster we cant maintain that restriction because buckets can be 
-moved around from server to server to keep the cluster balanced when server nodes are removed from the cluster.  
-Therefore, the server responsible for the lock may change.  So a client 
-may be in a position where the server it got the lock from may 
-dissapear, but the lock remains in the cluster, but on a different 
-server.
+The token, also allows a client to connect to other servers in the cluster, and control the same lock.
 
 When a cluster lock is created, it specifies a Timeout value (in 
 seconds).  This timeout value means that if the client is lost from the 
@@ -41,13 +26,10 @@ appropriate.  Every situation is different though.
 
 ### Setting a Lock
 
-The client has two options to set a lock.  CLUSTERLOCK_LOCK, and CLUSTERLOCK_LOCK_WAIT
-
-If the client chooses to do a CLUSTERLOCK_LOCK operation, it will attempt to create the lock which provides a binary string as a name.   If the lock already exists, then it will return a fail.  The client can continue to attempt the lock, or it can register for when the lock is released.
-
-If the client chooses to do a CLUSTERLOCK_LOCK_WAIT, the server will not return a reply until either the lock is granted, or the timeout is reached.
-
-
+* When setting a lock, the client calls the LOCK command, and provides, the hash of the lock, the lockTimeout, and the idleTimeout.
+* The lockTimeout is the amount of seconds to wait if a lock of the same hash already exists.  If it is unable to obtain the lock within that time, it will return a failure indicating lock timeout.
+* When a lock is obtained, a unique token representing that lock is returned.
+* Once the lock is estabilished, the client that made the request will need to remain connected to the server.  If it loses connection to the server, it has until that idleTimeout to connect to another server and provide that unique token.  
 
 
 	
