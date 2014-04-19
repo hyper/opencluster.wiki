@@ -1,7 +1,5 @@
 The client and servers use a binary protocol to communicate.
 
-
-
 ```
 This base protocol is for a TCP connection.  An additional UDP protocol may be implemented which wraps this protocol.
 ```
@@ -11,10 +9,10 @@ This base protocol is for a TCP connection.  An additional UDP protocol may be i
 The binary protocol is designed with performance in mind, but is still required to be flexible so that future changes to the protocol do not result in clients and servers of different versions being unable to communicate with each other.
 
 Therefore some struct rules regarding future changes is required.
-* When a protocol command or reply is published, changes (including behaviour) will not be made to those operations.
+* When a protocol command or reply is published, changes (including behavior) will not be made to those operations.
 * If new functionality is required; new commands (and possibly replies) are required.  Do not make changes (or even expand) existing commands and replies.  Do not add new  replies to an existing command.
-* If you want different data in a reply from an existing command, then you need to create a new command.  When a client submits a command, it expects the certain replies to be in a particular format, and should not recieve something different.
-* Communications are broken up into two steps.  A 'command' which could otherwise be called a request, and a 'Reply'.   A command should always result in a single reply. If a command should result in a number of logical peices (such as retrieving a full map), then those peices would be wrapped in a container within the reply.  
+* If you want different data in a reply from an existing command, then you need to create a new command.  When a client submits a command, it expects the certain replies to be in a particular format, and should not receive something different.
+* Communications are broken up into two steps.  A 'command' which could otherwise be called a request, and a 'Reply'.   A command should always result in a single reply. If a command should result in a number of logical pieces (such as retrieving a full map), then those pieces would be wrapped in a container within the reply.  
 * All integers are to be transmitted using network-byte-order.
 * All strings are transmitted with a 4-byte int which indicates the length of the string, followed by
 * the string data itself.  Strings are not null-terminated.
@@ -40,23 +38,23 @@ All communications begin with a 12-byte header.
 
 The commands and replies are:
 
-| ID   | Description |
-| ---- | ------------ |
-| 1    | [reply_ack](#reply_ack) |
-| 2    | [reply_fail](#reply_fail) |
-| 3    | [reply_failinfo](#reply_failinfo) |
-| 4    | [reply_tryelsewhere](#reply_tryelsewhere) |
-| 9    | [reply_unknown](#reply_unknown) |
-| 10   | [command_hello](#command_hello) |
-| 11   | [command_capabilities](#command_capabilities) |
-| 15   | [command_shuttingdown](#command_shuttingdown) |
-| 20   | [command_goodbye](#command_goodbye) |
-| 30   | [command_ping](#command_ping) |
-| 50   | [command_serverhello](#command_serverhello) |
-| 100  | [command_server_info](#command_server_info) |
-| 120  | [command_hashmask](#command_hashmask) |
+| ID   | Description                                     |
+| ---- | ----------------------------------------------- |
+| 1    | [reply_ack](#reply_ack)                         |
+| 2    | [reply_fail](#reply_fail)                       |
+| 3    | [reply_failinfo](#reply_failinfo)               |
+| 4    | [reply_tryelsewhere](#reply_tryelsewhere)       |
+| 9    | [reply_unknown](#reply_unknown)                 |
+| 10   | [command_hello](#command_hello)                 |
+| 11   | [command_capabilities](#command_capabilities)   |
+| 15   | [command_shuttingdown](#command_shuttingdown)   |
+| 20   | [command_goodbye](#command_goodbye)             |
+| 30   | [command_ping](#command_ping)                   |
+| 50   | [command_serverhello](#command_serverhello)     |
+| 100  | [command_server_info](#command_server_info)     |
+| 120  | [command_hashmask](#command_hashmask)           |
 | 200  | [comannd_req_loadlevel](#comannd_req_loadlevel) |
-| 210  | [reply_loadlevels](#reply_loadlevels) |
+| 210  | [reply_loadlevels](#reply_loadlevels)           |
 | 300  | [command_accept_bucket](#command_accept_bucket) |
 | 305  | [reply_cant_accept_bucket](#reply_cant_accept_bucket) |
 | 310  | [reply_accepting_bucket](#reply_accepting_bucket) |
