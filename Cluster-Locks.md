@@ -1,6 +1,9 @@
 OpenCluster provides a distributed method for creating locks.
 
-Note: There is alternative method of storing data without the need of locks, called [Check and Set](Check-and-Set).
+
+***
+**Note:** There is alternative method of storing data without the need of locks, called [Check and Set](Check-and-Set).
+***
 
 Locks are an important synchronisation method to ensure that data isn't being modified when it can interfere with another operation.
 
