@@ -300,54 +300,37 @@ NOTE: the string it provides is an address, and that address should be resolvabl
 ```
 
 Payload:
-```
-string - connect info (normally in the form "IP:port", but can be any resolvable standard format)
-```
+* string - connect info (normally in the form "IP:port", but can be any resolvable standard format)
 
 Replies:
-```
-[reply_ack](#reply_ack)
-[reply_tryelsewhere](#reply_tryelsewhere); if the server is shutting down, or not accepting client connections.
-```
+* [reply_ack](#reply_ack)
+* [reply_tryelsewhere](#reply_tryelsewhere); if the server is shutting down, or not accepting client connections.
 
-
-
------------------------------------------------------------------------
-command_server_info
+***
+### command_server_info
 
 Sends information about a server that is in the cluster to another node or client.  Normally is sent 
 when a client or node connects, and needs a list of all the server nodes in the cluster.  The client 
-should attempt to connect to each server that it knows about.
-
-Conditions of use:
-  Sent from server to server.
-  Sent from server to cient.
+has the option to connect to each server that it knows about.
 
 Payload:
-  string - connect info (normally in the form "IP:port", but can be any resolvable standard format)
+* string - connect info (normally in the form "IP:port", but can be any resolvable standard format)
 
 Replies:
-  reply_ack
+* [reply_ack](#reply_ack)
 
+***
+### command_hashmask
 
-
-
------------------------------------------------------------------------
-command_hashmask
-
-Sends an updated hashmask.
-
-Conditions of use:
-  Sent from server to server.
-  Sent from server to client.
+Sends an updated hashmask.   Clients that connect to each server node would need to keep track of the hashmasks to know which server to talk to.   Clients that do not connect to each server will not care and can discard these messages.
 
 Payload:
-  long - mask
-  long - hash
-  integer - instance count (-1 = not hosted, 0 = primary, 1 or more = backup).
+* long - mask
+* long - hash
+* integer - instance count (-1 = not hosted, 0 = primary, 1 or more = backup).
 
 Replies:
-  reply_ack
+* [reply_ack](#reply_ack)
 
 
 -----------------------------------------------------------------------
@@ -705,4 +688,3 @@ Payload:
 -----------------------------------------------------------------------
 -----------------------------------------------------------------------
 -----------------------------------------------------------------------
-
