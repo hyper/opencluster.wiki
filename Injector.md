@@ -1,0 +1,1 @@
+The Injector is a software component that loads the files that were created by a [Persister](Persister) and injects that data into the cluster.
