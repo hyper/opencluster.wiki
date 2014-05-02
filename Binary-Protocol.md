@@ -1,7 +1,9 @@
 The client and servers use a binary protocol to communicate.
 
 ```
-This base protocol is for a TCP connection.  An additional UDP protocol may be implemented which wraps this protocol.
+This base protocol is for a TCP connection.  
+An additional UDP protocol may be implemented 
+which wraps this protocol.
 ```
 
 # Intro
@@ -115,7 +117,21 @@ These data types are also used for parameter passing in network operations.
 	
 # NAMED ITEMS
 
-	
+Values are identified by the maphash and keyhash.   The keyvalue (and also possibly mapvalue) needs to be stored seperately into the cache if you need that information clustered.
+
+For example (using fake hashes for clarity, they are not normally this small), if you have a map of AccountName, and the key being an integer representing an AccountID, say the hash for AccountName happens to be F3C1, and the hash for an accountID of 1 is 45FA, 2 is 873A... etc.
+
+When the client stores SET[F3C1, 45FA, "Bob Foroe"], it is not actually storing the key that the hash was generated from, but the hash of it.   If you need the key to be stored, you also store the key (which will also return the hash).
+
+```
+SET_KEY[1] = 45FA
+SET_KEY[2] = 873A
+```
+
+This kind of thing is only needed if you are retreiving entire maps, rather than looking up a specific value (if you were looking up a specific value, you would know the keyvalue).  Additionally, if you subscribe to events, it might be better to use the keyvalue stored in the cluster, rather than storing it locally.
+
+
+
 
 # DATA OPERATIONS
 
