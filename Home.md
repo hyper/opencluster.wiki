@@ -3,7 +3,7 @@ Welcome to the opencluster wiki!
 ## Common Topics
 
 * [Setting up a Cluster](Setting-up-a-Cluster)
-* [Client Libaries](Client-Libraries)
+* [Client Libraries](Client-Libraries)
 
 
 ## Advanced Topics
