@@ -376,71 +376,62 @@ Payload:
 
 Tells a node start accepting data for a hash.
 
-Type of message:
-  Command
-
 Payload:
-  long - mask
-  long - hash (bucket)
+* long - mask
+* long - hash (bucket)
 
 Replies:
-  reply_accepting_bucket - if it can accept a bucket
-  reply_cant_accept_bucket - if it cannot accept a bucket.
+* [reply_accepting_bucket](#reply_accepting_bucket) - if it can accept a bucket
+* [reply_cant_accept_bucket](#reply_cant_accept_bucket) - if it cannot accept a bucket.
 
 
-
------------------------------------------------------------------------
-reply_cant_accept_bucket
+***
+## reply_cant_accept_bucket
 
 Indicates that the node cant accept the bucket.  Doesn't need to give a reason, but it could be 
 because the node already has that bucket in some way, or it is currently in the process of 
 transferring another bucket.
 
 Payload:
-  long - mask
-  long - hash (bucket)
+* long - mask
+* long - hash (bucket)
 
-
-
------------------------------------------------------------------------
-reply_accepting_bucket
+***
+### reply_accepting_bucket
 
 Indicates that the node is now accepting the transfer of that bucket.
 
 Payload:
-  long - mask
-  long - hash (bucket)
+* long - mask
+* long - hash (bucket)
 
-
-
-
------------------------------------------------------------------------
-command_control_bucket
+***
+### command_control_bucket
 
 Used by a node that is switching control with the other node.  The level indicates what the target 
 should be after this completes.  So if level is 0, then the target must currently be level 1.  If 
 the level is 1, then the target must currently be level 0.
 
 Payload:
-  long - mask
-  long - hash (bucket)
-  integer - level
+* long - mask
+* long - hash (bucket)
+* integer - level
 
 Replies:
-  reply_control_bucket_complete
-  reply_control_bucket_failed
-  
------------------------------------------------------------------------
-reply_control_bucket_complete
+* [reply_control_bucket_complete](#reply_control_bucket_complete)
+* [reply_control_bucket_failed](#reply_control_bucket_failed)
+
+***
+### reply_control_bucket_complete
 
 Indicates that the process of transferring control of a bucket (either primary or secondary) has 
 completed.
 
 Payload:
-  long - mask
-  long - hash (bucket)
+* long - mask
+* long - hash (bucket)
 
-  
+
 -----------------------------------------------------------------------
 reply_control_bucket_failed
 
