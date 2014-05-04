@@ -349,39 +349,30 @@ Replies:
 * [reply_ack](#reply_ack)
 
 
------------------------------------------------------------------------
-command_req_loadlevels
+***
+### command_req_loadlevels
 
-Requests a server for its loadlevels.
+Asks a server for its loadlevels.  The information returned is used to determine if data should be rebalanced.
 
-Conditions of use:
-  Sent from server to server.
-  
 Payload:
-  none
+* none
 
 Replies:
-  reply_loadlevels
+* [reply_loadlevels](#reply_loadlevels)
 
-
-
-
------------------------------------------------------------------------
-reply_loadlevels
+***
+### reply_loadlevels
 
 Reply with the nodes current load levels.  This is used to determine if the data in the cluster 
 needs to be balanced.
 
 Payload:
-  integer - number of primary buckets
-  integer - number of backup buckets
-  integer - transfer states (0 = not currently transferring a bucket, 1 = currently transferring a bucket).
+* integer - number of primary buckets
+* integer - number of backup buckets
+* integer - transfer states (0 = not currently transferring a bucket, 1 = currently transferring a bucket).
 
-
-  
-
------------------------------------------------------------------------
-command_accept_bucket
+***
+### command_accept_bucket
 
 Tells a node start accepting data for a hash.
 
