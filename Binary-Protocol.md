@@ -431,8 +431,13 @@ Payload:
 Replies:
 * [reply_accepting_bucket](#reply_accepting_bucket) - if it can accept a bucket
 * [reply_cant_accept_bucket](#reply_cant_accept_bucket) - if it cannot accept a bucket.
+<<<<<<< HEAD
 
 
+=======
+
+
+>>>>>>> efc5935e946489d6b30b4492d4603538a1e6f532
 ***
 ## reply_cant_accept_bucket
 

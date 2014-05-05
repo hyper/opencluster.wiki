@@ -1,0 +1,1 @@
+*OpenCluster* is still in active design and development, and some information represented here may not be currently accurate.   It is intended that all the documentation will be accurate when version 1.0 is released.  If you find inconsistencies in the documentation, please bring it to our attention.  *Thank you*
