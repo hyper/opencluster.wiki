@@ -38,53 +38,63 @@ All communications begin with a 12-byte header.
 * A single 'command' will always return a single 'reply', although it may trigger further commands to come.  
 * The reply will include a param that indicates the commandID that it is replying to.
 
-The commands and replies are:
+The commands and replies are (items that are marked client (C), are ones that the client cares about, the others are node-to-node items):
 
-| ID   | Description                                                     |
-| ---- | --------------------------------------------------------------- |
-| 1    | [reply_ack](#reply_ack)                                         |
-| 2    | [reply_fail](#reply_fail)                                       |
-| 3    | [reply_failinfo](#reply_failinfo)                               |
-| 4    | [reply_tryelsewhere](#reply_tryelsewhere)                       |
-| 9    | [reply_unknown](#reply_unknown)                                 |
-| 10   | [command_hello](#command_hello)                                 |
-| 11   | [command_capabilities](#command_capabilities)                   |
-| 15   | [command_shuttingdown](#command_shuttingdown)                   |
-| 20   | [command_goodbye](#command_goodbye)                             |
-| 30   | [command_ping](#command_ping)                                   |
-| 50   | [command_serverhello](#command_serverhello)                     |
-| 100  | [command_server_info](#command_server_info)                     |
-| 120  | [command_hashmask](#command_hashmask)                           |
-| 200  | [comannd_req_loadlevel](#comannd_req_loadlevel)                 |
-| 210  | [reply_loadlevels](#reply_loadlevels)                           |
-| 300  | [command_accept_bucket](#command_accept_bucket)                 |
-| 305  | [reply_cant_accept_bucket](#reply_cant_accept_bucket)           |
-| 310  | [reply_accepting_bucket](#reply_accepting_bucket)               |
-| 320  | [command_control_bucket](#command_control_bucket)               |
-| 330  | [reply_control_bucket_complete](#reply_control_bucket_complete) |
-| 340  | [command_finalise_migration](#command_finalise_migration)       |
-| 345  | [reply_migration_complete](#reply_migration_complete)           |
-| 346  | [reply_migration_failed](#reply_migration_failed)               |
-| 350  | [command_release_bucket](#command_release_bucket)               |
-| 1000 | [command_lock](#command_lock)                                   |
-| 1010 | [command_unlock](#command_unlock)                               |
-| 2000 | [command_set_int](#command_set_int)                             |
-| 2020 | [command_set_string](#command_set_string)                       |
-| 2100 | command_get_int                                                 |
-| 2120 | command_get_string                                              |
-| 2200 | command_get_type                                                |
-| 2300 | command_int_incr                                                |
-| 2305 | command_int_decr                                                |
-| 2400 | command_list_add                                                |
-| 2410 | command_list_remove                                             |
-| 2800 | command_delete                                                  |
-| 2900 | command_set_key                                                 |
-| 2910 | command_get_key                                                 |
-| 2920 | command_purge_keys                                              |
-| 3000 | command_sync_int                                                |
-| 3020 | command_sync_string                                             |
-| 3100 | command_sync_key                                                |
+```
+The ID is represented in HEX, and also note, that just because the 
+commands have 0 in the lower byte, does not mean that will always 
+be so.  Commands are always recognised by having a 0 in the ReplyCmd 
+field.  A reply will always have the originating Command in that field.
+```
 
+| ID   | C | Description                                                     |
+|------|---|-----------------------------------------------------------------|
+| 0001 | Y | [reply_ack](#reply_ack)                                         |
+| 0002 | Y | [reply_fail](#reply_fail)                                       |
+| 0003 | Y | [reply_failinfo](#reply_failinfo)                               |
+| 0004 | Y | [reply_tryelsewhere](#reply_tryelsewhere)                       |
+| 0005 | Y | [reply_unknown](#reply_unknown)                                 |
+| 0010 | Y | [command_hello](#command_hello)                                 |
+| 0020 | Y | [command_capabilities](#command_capabilities)                   |
+| 0030 | Y | [command_shuttingdown](#command_shuttingdown)                   |
+| 0040 | Y | [command_goodbye](#command_goodbye)                             |
+| 0050 | Y | [command_ping](#command_ping)                                   |
+| 0060 |   | [command_serverhello](#command_serverhello)                     |
+| 0070 | Y | [command_server_info](#command_server_info)                     |
+| 0080 | Y | [command_hashmask](#command_hashmask)                           |
+| 0100 |   | [comannd_req_loadlevel](#comannd_req_loadlevel)                 |
+| 0101 |   | [reply_loadlevels](#reply_loadlevels)                           |
+| 0110 |   | [command_accept_bucket](#command_accept_bucket)                 |
+| 0111 |   | [reply_cant_accept_bucket](#reply_cant_accept_bucket)           |
+| 0112 |   | [reply_accepting_bucket](#reply_accepting_bucket)               |
+| 0120 |   | [command_control_bucket](#command_control_bucket)               |
+| 0121 |   | [reply_control_bucket_complete](#reply_control_bucket_complete) |
+| 0130 |   | [command_finalise_migration](#command_finalise_migration)       |
+| 0131 |   | [reply_migration_complete](#reply_migration_complete)           |
+| 0132 |   | [reply_migration_failed](#reply_migration_failed)               |
+| 0140 |   | [command_release_bucket](#command_release_bucket)               |
+
+
+```
+| 1000 |   |   | [command_lock](#command_lock)                                   |
+| 1010 |   |   | [command_unlock](#command_unlock)                               |
+| 2000 |   |   | [command_set_int](#command_set_int)                             |
+| 2020 |   |   | [command_set_string](#command_set_string)                       |
+| 2100 |   |   | command_get_int                                                 |
+| 2120 |   |   | command_get_string                                              |
+| 2200 |   |   | command_get_type                                                |
+| 2300 |   |   | command_int_incr                                                |
+| 2305 |   |   | command_int_decr                                                |
+| 2400 |   |   | command_list_add                                                |
+| 2410 |   |   | command_list_remove                                             |
+| 2800 |   |   | command_delete                                                  |
+| 2900 |   |   | command_set_key                                                 |
+| 2910 |   |   | command_get_key                                                 |
+| 2920 |   |   | command_purge_keys                                              |
+| 3000 |   |   | command_sync_int                                                |
+| 3020 |   |   | command_sync_string                                             |
+| 3100 |   |   | command_sync_key                                                |
+```
 
 ```
 Note: To promote performance on the server, CommandID's less than 1000 do not require access to the
@@ -107,12 +117,12 @@ Hint:
 These data types are also used for parameter passing in network operations.
 ```
     
-| Type    | Bytes      | Details                                                                   |
-| ------- | ---------- | ------------------ |
-| Short   |  2         | A 16-bit integer, only used in command parameters.  Not a storable type.  |
-| Integer |  4         | A regular (32-bit) integer, signed.   Not a storable type.                |
-| Long    |  8         | A long (64-bit) integer, signed.                                          |
-| String  |  4 + data  | A variable length string (max 2gb). Integer is the length, followed by the data. |
+| Type    | Bytes      | Storable | Details                                                                   |
+|---------|------------|----------| -----------------------------------------------------------------|
+| Short   |  2         | No       | A 16-bit integer, only used in command parameters.  |
+| Integer |  4         | No       | A regular (32-bit) integer, signed.              |
+| Long    |  8         | Yes      | A long (64-bit) integer, signed.                                          |
+| String  |  4 + data  | Yes      | A variable length string (max 2gb). Integer is the length, followed by the data. |
 
 	
 # NAMED ITEMS
@@ -159,25 +169,33 @@ Note that some messages are commands, and some are replies.
 ### reply_ack
 General acknowlegement.  Used when no data is returned.
 
+```
+Code: 0x0001
+```
+
 Payload:
 * none
 
 
 ***
 ### reply_fail
-
 General failure reply.  Used when no data is returned.
+```
+Code: 0x0002
+```
 
 Payload:
 * none
-
-
 
 ***
 ### reply_failinfo
 
 General failure reply, to indicate that something failed, but this time return an error code and a
 descriptive string.
+
+```
+Code: 0x0003
+```
 
 Payload:
 * integer - error code.  
@@ -192,10 +210,12 @@ This can be because the server is leaving the cluster.
  
 It contains the information of a different server to try.
 
+```
+Code: 0x0004
+```
+
 Payload:
 * string - server to use
-
-
 
 ***
 ### reply_unknown 
@@ -203,10 +223,14 @@ Payload:
 This reply is returned when the command was not known on the server.  If the 
 client is using a newer protocol that has newer commands, and it sends one to a 
 server that doesn't understand it, the server will send this reply.  The client 
-library will need to be smart enough to handle these capabilities correctly.  
+library will need to be smart enough to handle these capabilities correctly.
 
 This is only to be used as a reply.  There should be no such thing as a 'reply' 
 that is not known.
+
+```
+Code: 0x0005
+```
 
 Payload:
 * short int - command that was attempted.
@@ -219,6 +243,10 @@ Payload:
 This command is used by clients when they connect to a node. 
 It does not contain any additional information, so it remains merely a header.
 It can be sent at any time without any impact to the connection.
+
+```
+Code: 0x0010
+```
 
 Payload:
 * none
@@ -241,6 +269,10 @@ capabilities, nor put the server in any sort of compatibility mode.   It is
 merely a way for a client to determine if a server supports a particular command 
 prior to actually attempting to perform that particular plan.
 
+```
+Code: 0x0020
+```
+
 Payload:
 * short int - command
 
@@ -256,8 +288,12 @@ Replies:
 This command is used by server to tell other nodes that it is shutting down. 
 
 * It does not contain any additional information, so it remains merely a header.
-* When a node receives this command from another node, it will mark that node as shutting down and will not attempt to move buckets to it, will remove that node as a backup to any other buckets.  
+* When a node receives this command from another node, it will mark that node as shutting down and will not attempt to move buckets to it, will remove that node as a backup to any other buckets.
 * It will also mark the node to not try and connect to it for a while (or at all?).
+
+```
+Code: 0x0030
+```
 
 Payload:
 * none
@@ -280,6 +316,10 @@ dropped.
 * If this is sent from a server to a client, it will attempt to wait for a [reply_ack](#reply_ack) from the client, but if the client takes too long to respond, it will drop the connection anyway.
 * If this is sent from a server to a server, then certain synchronisations should already be in place, but any that are outstanding will need to be resolved.
 
+```
+Code: 0x0040
+```
+
 Payload:
 * none
 
@@ -294,9 +334,12 @@ Replies:
 This command is used to ensure that the server node is responding.  The client can send it
 periodically if it wants, and the servers will send it to each other from time to time.
 
+```
+Code: 0x0050
+```
+
 Payload:
 * none
-
 
 Replies:
 * [reply_ack](#reply_ack); there is no failure condition that will mean anything.
@@ -315,8 +358,13 @@ NOTE: the string it provides is an address, and that address should be resolvabl
       relaying through a single one).
 ```
 
+```
+Code: 0x0060
+```
+
 Payload:
 * string - connect info (normally in the form "IP:port", but can be any resolvable standard format)
+* string - authentication block.  See [Server Authentication](Server-Authentication).
 
 Replies:
 * [reply_ack](#reply_ack)
@@ -376,71 +424,62 @@ Payload:
 
 Tells a node start accepting data for a hash.
 
-Type of message:
-  Command
-
 Payload:
-  long - mask
-  long - hash (bucket)
+* long - mask
+* long - hash (bucket)
 
 Replies:
-  reply_accepting_bucket - if it can accept a bucket
-  reply_cant_accept_bucket - if it cannot accept a bucket.
+* [reply_accepting_bucket](#reply_accepting_bucket) - if it can accept a bucket
+* [reply_cant_accept_bucket](#reply_cant_accept_bucket) - if it cannot accept a bucket.
 
 
-
------------------------------------------------------------------------
-reply_cant_accept_bucket
+***
+## reply_cant_accept_bucket
 
 Indicates that the node cant accept the bucket.  Doesn't need to give a reason, but it could be 
 because the node already has that bucket in some way, or it is currently in the process of 
 transferring another bucket.
 
 Payload:
-  long - mask
-  long - hash (bucket)
+* long - mask
+* long - hash (bucket)
 
-
-
------------------------------------------------------------------------
-reply_accepting_bucket
+***
+### reply_accepting_bucket
 
 Indicates that the node is now accepting the transfer of that bucket.
 
 Payload:
-  long - mask
-  long - hash (bucket)
+* long - mask
+* long - hash (bucket)
 
-
-
-
------------------------------------------------------------------------
-command_control_bucket
+***
+### command_control_bucket
 
 Used by a node that is switching control with the other node.  The level indicates what the target 
 should be after this completes.  So if level is 0, then the target must currently be level 1.  If 
 the level is 1, then the target must currently be level 0.
 
 Payload:
-  long - mask
-  long - hash (bucket)
-  integer - level
+* long - mask
+* long - hash (bucket)
+* integer - level
 
 Replies:
-  reply_control_bucket_complete
-  reply_control_bucket_failed
-  
------------------------------------------------------------------------
-reply_control_bucket_complete
+* [reply_control_bucket_complete](#reply_control_bucket_complete)
+* [reply_control_bucket_failed](#reply_control_bucket_failed)
+
+***
+### reply_control_bucket_complete
 
 Indicates that the process of transferring control of a bucket (either primary or secondary) has 
 completed.
 
 Payload:
-  long - mask
-  long - hash (bucket)
+* long - mask
+* long - hash (bucket)
 
-  
+
 -----------------------------------------------------------------------
 reply_control_bucket_failed
 
