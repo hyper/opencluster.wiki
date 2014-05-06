@@ -60,15 +60,17 @@ field.  A reply will always have the originating Command in that field.
 | 0040 | Y | [command_goodbye](#command_goodbye)                             |
 | 0050 | Y | [command_ping](#command_ping)                                   |
 | 0060 |   | [command_serverhello](#command_serverhello)                     |
-| 0070 | Y | [command_server_info](#command_server_info)                     |
-| 0080 | Y | [command_hashmask](#command_hashmask)                           |
-| 0100 |   | [comannd_req_loadlevel](#comannd_req_loadlevel)                 |
+| 0070 | Y | [command_request_serverinfo](#command_request_serverinfo)       |
+| 0080 | Y | [command_server_info](#command_server_info)                     |
+| 0090 | Y | [command_hashmask](#command_hashmask)                           |
+| 0100 |   | [command_req_loadlevels](#command_req_loadlevels)               |
 | 0101 |   | [reply_loadlevels](#reply_loadlevels)                           |
 | 0110 |   | [command_accept_bucket](#command_accept_bucket)                 |
 | 0111 |   | [reply_cant_accept_bucket](#reply_cant_accept_bucket)           |
 | 0112 |   | [reply_accepting_bucket](#reply_accepting_bucket)               |
 | 0120 |   | [command_control_bucket](#command_control_bucket)               |
 | 0121 |   | [reply_control_bucket_complete](#reply_control_bucket_complete) |
+| 0122 |   | [reply_control_bucket_failed](#reply_control_bucket_failed)     |
 | 0130 |   | [command_finalise_migration](#command_finalise_migration)       |
 | 0131 |   | [reply_migration_complete](#reply_migration_complete)           |
 | 0132 |   | [reply_migration_failed](#reply_migration_failed)               |
@@ -371,14 +373,35 @@ Replies:
 * [reply_tryelsewhere](#reply_tryelsewhere); if the server is shutting down, or not accepting client connections.
 
 ***
+### command_request_serverinfo
+
+This request asks the server to send all the server information.  It will return an ack, and then initiate a [command_server_info](#command_server_info) for each server in the cluster.  This is typically used by servers and clients when they first connect to a node so that they have a list of the other servers in the cluster in case they lose connection and must connect to another node.  
+
+```
+Code: 0x0080
+```
+
+Payload:
+* string - see [Connection-String](Connection-String) 
+
+Replies:
+* [reply_ack](#reply_ack) followed by multiple [command_server_info](#command_server_info) 
+
+
+
+***
 ### command_server_info
 
 Sends information about a server that is in the cluster to another node or client.  Normally is sent 
 when a client or node connects, and needs a list of all the server nodes in the cluster.  The client 
 has the option to connect to each server that it knows about.
 
+```
+Code: 0x0080
+```
+
 Payload:
-* string - connect info (normally in the form "IP:port", but can be any resolvable standard format)
+* string - see [Connection-String](Connection-String) 
 
 Replies:
 * [reply_ack](#reply_ack)
@@ -387,6 +410,10 @@ Replies:
 ### command_hashmask
 
 Sends an updated hashmask.   Clients that connect to each server node would need to keep track of the hashmasks to know which server to talk to.   Clients that do not connect to each server will not care and can discard these messages.
+
+```
+Code: 0x0090
+```
 
 Payload:
 * long - mask
@@ -400,19 +427,28 @@ Replies:
 ***
 ### command_req_loadlevels
 
-Asks a server for its loadlevels.  The information returned is used to determine if data should be rebalanced.
+Asks a server for its loadlevels.  The information returned is used to determine if data should be rebalanced.  This command is only applicable for server nodes communicating with each other.  If a client connection attemps this command (did not authenticate with [command_server_hello](#command_server_hello)), it will return a fail, but really should close the connection because the client has performed an illegal operation and cannot be trusted.
+
+```
+Code: 0x0100
+```
 
 Payload:
 * none
 
 Replies:
 * [reply_loadlevels](#reply_loadlevels)
+* [reply_fail](#reply_fail) - if a client sent this command, connection should also be closed.
 
 ***
 ### reply_loadlevels
 
 Reply with the nodes current load levels.  This is used to determine if the data in the cluster 
 needs to be balanced.
+
+```
+Code: 0x0101
+```
 
 Payload:
 * integer - number of primary buckets
@@ -422,7 +458,11 @@ Payload:
 ***
 ### command_accept_bucket
 
-Tells a node start accepting data for a hash.
+Tells a node start accepting data for a hashmask (essentially a bucket).
+
+```
+Code: 0x0110
+```
 
 Payload:
 * long - mask
@@ -431,19 +471,18 @@ Payload:
 Replies:
 * [reply_accepting_bucket](#reply_accepting_bucket) - if it can accept a bucket
 * [reply_cant_accept_bucket](#reply_cant_accept_bucket) - if it cannot accept a bucket.
-<<<<<<< HEAD
 
 
-=======
-
-
->>>>>>> efc5935e946489d6b30b4492d4603538a1e6f532
 ***
 ## reply_cant_accept_bucket
 
 Indicates that the node cant accept the bucket.  Doesn't need to give a reason, but it could be 
 because the node already has that bucket in some way, or it is currently in the process of 
 transferring another bucket.
+
+```
+Code: 0x0111
+```
 
 Payload:
 * long - mask
@@ -453,6 +492,10 @@ Payload:
 ### reply_accepting_bucket
 
 Indicates that the node is now accepting the transfer of that bucket.
+
+```
+Code: 0x0112
+```
 
 Payload:
 * long - mask
@@ -464,6 +507,12 @@ Payload:
 Used by a node that is switching control with the other node.  The level indicates what the target 
 should be after this completes.  So if level is 0, then the target must currently be level 1.  If 
 the level is 1, then the target must currently be level 0.
+
+For this to succeed, the target node should already have this bucket in some capacity or another.
+
+```
+Code: 0x0120
+```
 
 Payload:
 * long - mask
@@ -480,22 +529,25 @@ Replies:
 Indicates that the process of transferring control of a bucket (either primary or secondary) has 
 completed.
 
+```
+Code: 0x0121
+```
+
 Payload:
 * long - mask
 * long - hash (bucket)
 
-
------------------------------------------------------------------------
-reply_control_bucket_failed
+***
+### reply_control_bucket_failed
 
 The process for completing the control of a bucket failed.  This could be due to invalid data, or a 
 bucket split within the cluster.  The originating server should clear out the data involved in the 
-migration and allow loadlevels to initiate the process again.
+migration (if it was migrating) and allow loadlevels to initiate the process again.
 
 Payload:
   long - mask
   long - hash (bucket)
-  
+
 
 -----------------------------------------------------------------------
 command_finalise_migration
