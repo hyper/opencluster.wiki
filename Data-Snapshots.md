@@ -1,5 +1,9 @@
 Data Snapshots would be a slightly difficult thing to accomplish with a high degree of accuracy without some impact, but it can be done.
 
+OpenCluster can generate snapshots while it is running with minimal impact to performance.
+
+## How it works:
+
 If a snapshot is triggered, a command will be sent to each server and it will put a halt on Locking, and will wait until all existing locks clear (by default, a snapshot can be created that ignores Locks).
 
 It will also wait until all current bucket migrations are complete
@@ -8,20 +12,19 @@ When the cluster is in a consistant state, it will block the current data tree, 
 
 Even though internally it is storing the data differently temporarily, externally there should be no change to the system and it should behave as if it is not currently storing a snapshot.
 
-### Snapshot and shutdown.
+## The Sequence
 
-Another mode, will allow a snapshot to be created, and then it will shutdown the cluster.   
-How it will do this is, each server node will:
+Each server node will:
 * Wait for all Locks to clear (optional)
 * Wait for all migrations to complete.
 * Send message to all other nodes indicating that it is ready.
 * Wait for all nodes to indicate that they are ready (process normal actions, but block Locks, optionally).
 * Create a 'Pending' queue of changes, and store new updates in the pending queue.
-* Store the data tree to disk.
+* Store the data tree to disk (only primary buckets will be saved).
 * Announce that it is ready to complete.
 * When all nodes have announced they are ready, stop receiving data updates.
 * Write to disk all the changes in the pending queue.
-* Shutdown the node.
+* Shutdown the node. (optional)
 
 This should store to disk, on each server, a complete state of the cluster before it shutdown.
 
@@ -38,6 +41,11 @@ When each node has finished injecting data, it will announce that it has finishe
 
 Alternatively, the files that were created during the persist can be copied to a single location and can be injected into an empty cluster using an [Injector](Injector) tool.  The injector will be able to push that data into either a node in the cluster, or to the Connector between clusters.  
 
+### Snapshot and shutdown.
+
+Optionally, the snapshot process will allow a snapshot to be created, and then it will shutdown the cluster.   
+
+
 ### Advantages
 
 Advantages over a [Persister](Persister).
@@ -47,9 +55,7 @@ Advantages over a [Persister](Persister).
 
 ### Pitfalls.
 
-Problems with this solution is that it becomes difficult to accomplish when data is split over multiple clusters using a [OpenCluster Connector](OpenCluster-Connector).  In that situation, a [Persister](Persister) would be a better option.
-
-Another problem is that each node must have enough disk space to store the cluster data that it has in memory.  For systems that are designated as cluster only, they might be heavy in RAM and low in disk space.   If all the nodes do not have enough space, then a [Persister](Persister) would be a better option.
-
-Persisted snapshots should not be used to recover a single node.  This would be very problematic.   If a node needs to be removed from the cluster, its data would automatically migrate to other nodes in the cluster.  The data does not need to be stored or recovered.
-
+* It becomes difficult to accomplish when data is split over multiple clusters using a [OpenCluster Connector](OpenCluster-Connector).  In that situation, a [Persister](Persister) would be a better option.
+* Each node must have enough disk space to store the cluster data that it has in memory.  For systems that are designated as cluster only, they might be heavy in RAM and low in disk space (It is very possible to have a node with an 8gb hard drive, and 128gb of RAM).   If all the nodes do not have enough space, then a [Persister](Persister) would be a better option.
+* Persisted snapshots should not be used to recover a single node.  This would be very problematic.   If a node needs to be removed from the cluster, its data would automatically migrate to other nodes in the cluster.  The data does not need to be stored or recovered.
+* If any of the snapshot files get lost or damaged, the entire cluster loses integrity.  You can of course load in the data that you do have, but that would only really be suitable if you use the cluster as a cache that will simply reload any missing data from other sources such as databases or files.
