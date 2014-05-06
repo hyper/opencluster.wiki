@@ -1,0 +1,55 @@
+Data Snapshots would be a slightly difficult thing to accomplish with a high degree of accuracy without some impact, but it can be done.
+
+If a snapshot is triggered, a command will be sent to each server and it will put a halt on Locking, and will wait until all existing locks clear (by default, a snapshot can be created that ignores Locks).
+
+It will also wait until all current bucket migrations are complete
+
+When the cluster is in a consistant state, it will block the current data tree, and all future updates while the snapshot is being made will be put in a 'Pending' queue.   When querying data it will see the flag that indicates that it is perisisting a snapshot and will check the Pending queue first for the data, and if it is not in there, then it will check the main tree.
+
+Even though internally it is storing the data differently temporarily, externally there should be no change to the system and it should behave as if it is not currently storing a snapshot.
+
+### Snapshot and shutdown.
+
+Another mode, will allow a snapshot to be created, and then it will shutdown the cluster.   
+How it will do this is, each server node will:
+* Wait for all Locks to clear (optional)
+* Wait for all migrations to complete.
+* Send message to all other nodes indicating that it is ready.
+* Wait for all nodes to indicate that they are ready (process normal actions, but block Locks, optionally).
+* Create a 'Pending' queue of changes, and store new updates in the pending queue.
+* Store the data tree to disk.
+* Announce that it is ready to complete.
+* When all nodes have announced they are ready, stop receiving data updates.
+* Write to disk all the changes in the pending queue.
+* Shutdown the node.
+
+This should store to disk, on each server, a complete state of the cluster before it shutdown.
+
+Locks would not be stored in the Pending queue.  When the cluster is restored, it should be assumed that there will be no Locks left over.
+No Event information will be stored.  When the cluster restarts, clients will need to re-establish connections and recreate event subscriptions.
+
+### Starting a cluster from a snapshot
+
+When the cluster is started up, each node can be told to inject their data into the cluster.  While nodes are injecting, they do not accept client connections, or if it does it will not action data related commands from them.   Even though that node might not actually have that bucket, it will inject the data into the appropriate node that does have it, as if it was given to it by a client connection.
+
+When each node has finished injecting data, it will announce that it has finished.  When all nodes have announced they are finished, the entire cluster will open up for normal usage.
+
+### Alternate starting.
+
+Alternatively, the files that were created during the persist can be copied to a single location and can be injected into an empty cluster using an [Injector](Injector) tool.  The injector will be able to push that data into either a node in the cluster, or to the Connector between clusters.  
+
+### Advantages
+
+Advantages over a [Persister](Persister).
+
+* The persister requires that the cluster be shutdown.  This method can create snapshots while the cluster is running, and can remain running.
+* The files can be copied to a central location and backed up.
+
+### Pitfalls.
+
+Problems with this solution is that it becomes difficult to accomplish when data is split over multiple clusters using a [OpenCluster Connector](OpenCluster-Connector).  In that situation, a [Persister](Persister) would be a better option.
+
+Another problem is that each node must have enough disk space to store the cluster data that it has in memory.  For systems that are designated as cluster only, they might be heavy in RAM and low in disk space.   If all the nodes do not have enough space, then a [Persister](Persister) would be a better option.
+
+Persisted snapshots should not be used to recover a single node.  This would be very problematic.   If a node needs to be removed from the cluster, its data would automatically migrate to other nodes in the cluster.  The data does not need to be stored or recovered.
+

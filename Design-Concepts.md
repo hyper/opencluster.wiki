@@ -2,6 +2,7 @@
 * [Check and Set](Check-and-Set)
 * [Cluster Locks](Cluster-Locks)
 * [Data Events](Data-Events)
+* [Data Snapshots](Data-Snapshots)
 * [Design Decisions](Design-Decisons)
 * [Distributed Processing](Distributed-Processing)
 * [Key Hashing](Key Hashing)
@@ -12,9 +13,4 @@
 * [Shutdown](Shutdown)
 * [Splitting Buckets](Splitting-Buckets)
 * [Terms](Terms)
-
-
-
-
-
 

@@ -542,50 +542,64 @@ Payload:
 
 The process for completing the control of a bucket failed.  This could be due to invalid data, or a 
 bucket split within the cluster.  The originating server should clear out the data involved in the 
-migration (if it was migrating) and allow loadlevels to initiate the process again.
+migration (if it was migrating) and allow loadlevels to initiate the process again.  It can assume at this point that the target node has cleared its data of this bucket too if it was migrating.  If a server received a control command that was incompatible with its picture, then it will assume that it is correct still.  For example, if a node is master of a bucket, but another server tells it to become master, it will reply that the operation failed, but will continue being master of that bucket.   For good measure it will probably send out a message to the entire cluster telling it that it is the master of the cluster.
+
+```
+Code: 0x0121
+```
 
 Payload:
-  long - mask
-  long - hash (bucket)
+* long - mask
+* long - hash (bucket)
 
-
------------------------------------------------------------------------
-command_finalise_migration
+***
+### command_finalise_migration
 
 Used by a node that has migrated a bucket to another server.  When all the data has been migrated, 
 this command will tell the other node that all data is migrated, and it is now either a primary or a 
 backup, and the alternate node is X.
 
+```
+Code: 0x0130
+```
+
 Payload:
-  long - mask
-  long - hash (bucket)
-  integer - level
-  string  - alternate data node (source or backup depending on level)
+* long - mask
+* long - hash (bucket)
+* integer - level
+* string  - alternate data node, supplying the [Connection String](Connection-String) for that server (that was originally supplied by that server)
 
 Replies:
-  reply_migration_complete
-  reply_migration_failed
+* [reply_migration_complete](#reply_migration_complete)
+* [reply_migration_failed](#reply_migration_failed)
 
------------------------------------------------------------------------
-reply_migration_complete
+***
+### reply_migration_complete
 
 Indicates that the process of transferring control of a bucket (either primary or secondary) has completed.
 
-Payload:
-  long - mask
-  long - hash (bucket)
+```
+Code: 0x0131
+```
 
-  
------------------------------------------------------------------------
-reply_migration_failed
+Payload:
+* long - mask
+* long - hash (bucket)
+
+***
+### reply_migration_failed
 
 The process for completing the migration of a bucket failed.  This could be due to invalid data, or 
 a bucket split within the cluster.  The originating server should clear out the data involved in the 
 migration and allow loadlevels to initiate the process again.
 
+```
+Code: 0x0132
+```
+
 Payload:
-  long - mask
-  long - hash (bucket)
+* long - mask
+* long - hash (bucket)
   
 
 
