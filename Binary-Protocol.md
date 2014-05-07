@@ -49,6 +49,7 @@ field.  A reply will always have the originating Command in that field.
 
 | ID   | C | Description                                                     |
 |------|---|-----------------------------------------------------------------|
+|      |   | **Handshake**                                                   |
 | 0001 | Y | [reply_ack](#reply_ack)                                         |
 | 0002 | Y | [reply_fail](#reply_fail)                                       |
 | 0003 | Y | [reply_failinfo](#reply_failinfo)                               |
@@ -63,6 +64,7 @@ field.  A reply will always have the originating Command in that field.
 | 0070 | Y | [command_request_serverinfo](#command_request_serverinfo)       |
 | 0080 | Y | [command_server_info](#command_server_info)                     |
 | 0090 | Y | [command_hashmask](#command_hashmask)                           |
+|      |   | **Node Synchronisation**                                        |
 | 0100 |   | [command_req_loadlevels](#command_req_loadlevels)               |
 | 0101 |   | [reply_loadlevels](#reply_loadlevels)                           |
 | 0110 |   | [command_accept_bucket](#command_accept_bucket)                 |
@@ -74,7 +76,9 @@ field.  A reply will always have the originating Command in that field.
 | 0130 |   | [command_finalise_migration](#command_finalise_migration)       |
 | 0131 |   | [reply_migration_complete](#reply_migration_complete)           |
 | 0132 |   | [reply_migration_failed](#reply_migration_failed)               |
-| 0140 |   | [command_release_bucket](#command_release_bucket)               |
+|      |   | **Node Operations**                                             |
+| 0200 |   | [command_control](#command_control)                             |
+| 0210 |   | [command_snapshot_control](#command_snapshot_control)           |
 
 
 ```
@@ -602,18 +606,23 @@ Payload:
 * long - hash (bucket)
   
 
+***
+### command_control
 
------------------------------------------------------------------------
-command_release_bucket
-
-Server node telling another node to release control of a bucket.  This is only valid if the node 
-that sent it is the primary node for that bucket.   This would be used when the primary node is 
+A client (if it has appropriate authentication) can tell the cluster to do certain operations.  These operations are fairly complex, so rather than creating a new command for each kind of operation, they will be encapsulated by this single one.   The data
 
 Payload:
-  long - mask
-  long - hash (bucket)
+* string - authentication info.
 
-Replies:
+***
+### command_snapshot_control
+
+This command is used by the server nodes to control the snapshot creation process.  
+
+```
+Code: 0x0210
+```
+
 
 
 -----------------------------------------------------------------------

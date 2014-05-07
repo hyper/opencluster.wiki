@@ -4,7 +4,7 @@ OpenCluster can generate snapshots while it is running with minimal impact to pe
 
 ## How it works:
 
-If a snapshot is triggered, a command will be sent to each server and it will put a halt on Locking, and will wait until all existing locks clear (by default, a snapshot can be created that ignores Locks).
+If a snapshot is triggered, a command [command_snapshot_control](Binary-Protocol#command_snapshot_control) will be sent to each server and it will put a halt on Locking, and will wait until all existing locks clear (by default, a snapshot can be created that ignores Locks).
 
 It will also wait until all current bucket migrations are complete
 
