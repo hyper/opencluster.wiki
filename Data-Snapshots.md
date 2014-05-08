@@ -4,19 +4,21 @@ OpenCluster can generate snapshots while it is running with minimal impact to pe
 
 ## How it works:
 
-If a snapshot is triggered, a command [command_snapshot_control](Binary-Protocol#command_snapshot_control) will be sent to each server and it will put a halt on Locking, and will wait until all existing locks clear (by default, a snapshot can be created that ignores Locks).
+If a snapshot is triggered, a command [command_snapshot_control](Binary-Protocol#command_snapshot_control) will be sent to each server.
 
-It will also wait until all current bucket migrations are complete
+First, all cluster nodes will report that they are not currently migrate any buckets to other server.  They will block all future bucket migrations unto the snapshot is complete.
 
-When the cluster is in a consistant state, it will block the current data tree, and all future updates while the snapshot is being made will be put in a 'Pending' queue.   When querying data it will see the flag that indicates that it is perisisting a snapshot and will check the Pending queue first for the data, and if it is not in there, then it will check the main tree.
+When the cluster is in a consistant state, it will block any future locks (optionally) and will wait until all exiting locks expire.
+
+It will block the current data tree, and all future updates while the snapshot is being made will be put in a 'Pending' queue.   When querying data it will see the flag that indicates that it is perisisting a snapshot and will check the Pending queue first for the data, and if it is not in there, then it will check the main tree.
 
 Even though internally it is storing the data differently temporarily, externally there should be no change to the system and it should behave as if it is not currently storing a snapshot.
 
 ## The Sequence
 
 Each server node will:
-* Wait for all Locks to clear (optional)
 * Wait for all migrations to complete.
+* Wait for all Locks to clear (optional)
 * Send message to all other nodes indicating that it is ready.
 * Wait for all nodes to indicate that they are ready (process normal actions, but block Locks, optionally).
 * Create a 'Pending' queue of changes, and store new updates in the pending queue.

@@ -8,3 +8,7 @@ Alternatively this means that it will update the value if it has not been change
 5. Server compares the token against what it thinks the token should be (based on the hash of the value).
 6. If token had not changed, Server stores new value, generating a new token for the new value.
 7. If token had changed, server does not store new value, and returns an error.
+
+### When to use Check and Set
+
+Check and Set, where it is feasible, is often better than using Locking if you expect conflicts to be rare.
