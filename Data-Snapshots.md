@@ -59,3 +59,47 @@ Advantages over a [Persister](Persister).
 * Each node must have enough disk space to store the cluster data that it has in memory.  For systems that are designated as cluster only, they might be heavy in RAM and low in disk space (It is very possible to have a node with an 8gb hard drive, and 128gb of RAM).   If all the nodes do not have enough space, then a [Persister](Persister) would be a better option.
 * Persisted snapshots should not be used to recover a single node.  This would be very problematic.   If a node needs to be removed from the cluster, its data would automatically migrate to other nodes in the cluster.  The data does not need to be stored or recovered.
 * If any of the snapshot files get lost or damaged, the entire cluster loses integrity.  You can of course load in the data that you do have, but that would only really be suitable if you use the cluster as a cache that will simply reload any missing data from other sources such as databases or files.
+
+### Snapshot file structure.
+
+The data from the cluster is stored into the files using a very simple protocol.
+
+#### Item Types
+
+| ID (Hex) | Type             |
+|----|------------------|
+| 0  | Nop              | 
+| 1  | Sequence packet  |
+| 2  | Current Time     |
+| 10 | Integer          |
+| 11 | String           |
+| 12 | Delete Item      |
+| 20 | List Add Integer |
+| 21 | List Del Integer | 
+| 22 | List Add String  |
+| 23 | List Del String  |
+| 30 | KeyValue         |
+| 31 | Delete KeyValue  |
+
+Notes:
+*  Some items add entries to the cluster and some remove entries.  This is because the snapshot is stored in two phases.  First it stores what is currently in the data trees, and while it is doing that, pending changes are kept in a queue.  When the initial save is complete, then the queued items are processed and stored to the snapshot, which might include deleting items from the cluster. 
+* A sequence packet will be added every X number of items saved, so that if corruption of the file occurs, it can be used to find valid packets.
+* The 'Current Time' type will store the unix time, so that when the snapshot is loaded, it can handle expires better. 
+
+
+#### Datagram Structures
+
+| Type | Name | Details |
+|------|------|---------|
+| Short Int | Item Type | Will indicate what kind of data is stored. |
+| Long | Map Hash | The map hash of the data.  0 for KeyValues. |
+| Long | Key Hash | |
+| Long | Value Hash | |
+| Long | Expires |
+| Long | Value Length | |
+| ...  | Value (of size Length) | |
+
+Notes:
+* The 'expires' field will be the time in seconds using unix time, so when the data is restored from snapshot, it will be able to ignore items which have expired.
+* The 'value hash' can be used to verfiy the integrity of the data in the file.
+* Some Item Types do not require all fields.  In those cases, the entry should be 0.  When reloading the snapshot, if it finds non-zero values in fields that should be zero, it will consider the snapshot file to be corrupt.

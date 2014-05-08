@@ -613,6 +613,7 @@ A client (if it has appropriate authentication) can tell the cluster to do certa
 
 Payload:
 * string - authentication info.
+* string - [command block](Command-Block)
 
 ***
 ### command_snapshot_control
