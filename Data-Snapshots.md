@@ -18,37 +18,37 @@ Even though internally it is storing the data differently temporarily, externall
 
 Each server node will:
 * **Phase 1**
-** Node that received the request to initiate a snapshot will send a control message to all nodes indicating snapshot process should begin.  This message also includes some options such as whether to ignore locking synchronisation, or whether to shutdown after snapshot is complete.
-** All nodes will reply with ACK if they are able to initiate a snapshot.  If a node replies with a FAIL, it probably means the node is already in the process of shutting down
+* Node that received the request to initiate a snapshot will send a control message to all nodes indicating snapshot process should begin.  This message also includes some options such as whether to ignore locking synchronisation, or whether to shutdown after snapshot is complete.
+* All nodes will reply with ACK if they are able to initiate a snapshot.  If a node replies with a FAIL, it probably means the node is already in the process of shutting down
 * **Phase 2**
-** Wait for all migrations to complete.
-** Wait for all Locks to clear (optional)
-** Send message to all other nodes indicating that it is ready to move to next phase.
-** Wait for all nodes to indicate that they are ready (process normal actions, but block Locks, optionally).
+* Wait for all migrations to complete.
+* Wait for all Locks to clear (optional)
+* Send message to all other nodes indicating that it is ready to move to next phase.
+* Wait for all nodes to indicate that they are ready (process normal actions, but block Locks, optionally).
 * **Phase 3**
-** Create a 'Pending' queue of changes, and store new updates in the pending queue.
-** Allow Locks to process again.
-** Store the data tree to disk (only primary buckets will be saved).
-** Announce that this node has has finished storing the first phase.
-** Wait for all nodes to announced they have finished writing the initial data tree dump
+* Create a 'Pending' queue of changes, and store new updates in the pending queue.
+* Allow Locks to process again.
+* Store the data tree to disk (only primary buckets will be saved).
+* Announce that this node has has finished storing the first phase.
+* Wait for all nodes to announced they have finished writing the initial data tree dump
 * **Phase 4**
-** If option is set to ignore Lock states, 
-*** Immediately send message indicating readiness to move to the next phase.
-** Otherwise, 
-*** Wait for all Locks to close, dont accept new ones.
-*** Send message to all nodes saying that locks are closed.
-** Wait for all other nodes to announce they have finished waiting for locks to close.
+* If option is set to ignore Lock states, 
+* Immediately send message indicating readiness to move to the next phase.
+* Otherwise, 
+* Wait for all Locks to close, dont accept new ones.
+* Send message to all nodes saying that locks are closed.
+* Wait for all other nodes to announce they have finished waiting for locks to close.
 * **Phase 5**
-** Stop receiving data updates.
-** Replay the data from the Pending queue into the data tree.
-** Allow data updates.
-** Allow Locks (if locks were disabled).
-** Store the pending data to the snapshot files.
-** Write to disk all the changes in the pending queue.
-** Send message to all nodes saying that snapshot process is complete.
-** Wait for all other nodes to announce their snapshot process is complete.
+* Stop receiving data updates.
+* Replay the data from the Pending queue into the data tree.
+* Allow data updates.
+* Allow Locks (if locks were disabled).
+* Store the pending data to the snapshot files.
+* Write to disk all the changes in the pending queue.
+* Send message to all nodes saying that snapshot process is complete.
+* Wait for all other nodes to announce their snapshot process is complete.
 * **Phase 6**
-** If 'shutdown' flag was set, shutdown the node without .
+* If 'shutdown' flag was set, shutdown the node without .
 
 
 This should store to disk, on each server, a complete state of the cluster before it shutdown.
