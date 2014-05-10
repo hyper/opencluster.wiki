@@ -22,9 +22,17 @@ Each server node will:
 * Send message to all other nodes indicating that it is ready.
 * Wait for all nodes to indicate that they are ready (process normal actions, but block Locks, optionally).
 * Create a 'Pending' queue of changes, and store new updates in the pending queue.
+* Allow Locks to process again.
 * Store the data tree to disk (only primary buckets will be saved).
-* Announce that it is ready to complete.
-* When all nodes have announced they are ready, stop receiving data updates.
+* Announce that this node has has finished storing the first phase.
+* Wait for all nodes to announced they have finished writing the first phase
+* Wait for all Locks to close, dont accept new ones.
+* Send message to all nodes saying that locks are closed.
+* Wait for all other nodes to announce they have finished waiting for locks to close.
+* 
+* stop receiving data updates.
+
+
 * Write to disk all the changes in the pending queue.
 * Shutdown the node. (optional)
 
@@ -68,7 +76,7 @@ The data from the cluster is stored into the files using a very simple protocol.
 
 #### Item Types
 
-| ID (Hex) | Type             |
+| ID (Hex) | Type       |
 |----|------------------|
 | 0  | Nop              | 
 | 1  | Sequence packet  |
@@ -84,7 +92,7 @@ The data from the cluster is stored into the files using a very simple protocol.
 | 31 | Delete KeyValue  |
 
 Notes:
-*  Some items add entries to the cluster and some remove entries.  This is because the snapshot is stored in two phases.  First it stores what is currently in the data trees, and while it is doing that, pending changes are kept in a queue.  When the initial save is complete, then the queued items are processed and stored to the snapshot, which might include deleting items from the cluster. 
+* Some items add entries to the cluster and some remove entries.  This is because the snapshot is stored in two phases.  First it stores what is currently in the data trees, and while it is doing that, pending changes are kept in a queue.  When the initial save is complete, then the queued items are processed and stored to the snapshot, which might include deleting items from the cluster. 
 * A sequence packet will be added every X number of items saved, so that if corruption of the file occurs, it can be used to find valid packets.
 * The 'Current Time' type will store the unix time, so that when the snapshot is loaded, it can handle expires better. 
 
