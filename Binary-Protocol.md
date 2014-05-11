@@ -609,7 +609,13 @@ Payload:
 ***
 ### command_control
 
-A client (if it has appropriate authentication) can tell the cluster to do certain operations.  These operations are fairly complex, so rather than creating a new command for each kind of operation, they will be encapsulated by this single one.   The data
+A client (if it has appropriate authentication) can tell the cluster to do certain operations.  These operations are fairly complex, so rather than creating a new command for each kind of operation, they will be encapsulated by this single one.   The command-block is a JSON structure will all the information required.
+
+[List of admin commands](Admin-Commands) 
+
+```
+Code: 0x0200
+```
 
 Payload:
 * string - authentication info.
