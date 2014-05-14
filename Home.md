@@ -4,7 +4,7 @@ Welcome to the opencluster wiki!
 
 * [Setting up a Cluster](Setting-up-a-Cluster)
 * [Client Libraries](Client-Libraries)
-
+* [Security](Security)
 
 ## Advanced Topics
 

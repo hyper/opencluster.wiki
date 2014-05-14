@@ -8,3 +8,4 @@ This file describes terms used in the documentation.
 | Mask | A binary mask to seperate the Hashes. |
 | Name | Another name for the Key. |
 | Value | The data being stored.  It is identified by a Key. |
+| ValueHash | A Hash of the data being stored.  For 64-bit ints, the integer is converted to network byte order, and then hashed as a 64-bit string.  For strings, only the data is hashed, not the length of the data. |

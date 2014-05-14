@@ -47,7 +47,7 @@ be so.  Commands are always recognised by having a 0 in the ReplyCmd
 field.  A reply will always have the originating Command in that field.
 ```
 
-| ID   | C | Description                                                     |
+| ID (in HEX)  | C | Description                                                     |
 |------|---|-----------------------------------------------------------------|
 |      |   | **Handshake**                                                   |
 | 0001 | Y | [reply_ack](#reply_ack)                                         |
@@ -77,36 +77,57 @@ field.  A reply will always have the originating Command in that field.
 | 0131 |   | [reply_migration_complete](#reply_migration_complete)           |
 | 0132 |   | [reply_migration_failed](#reply_migration_failed)               |
 |      |   | **Node Operations**                                             |
-| 0200 |   | [command_control](#command_control)                             |
-| 0210 |   | [command_snapshot_control](#command_snapshot_control)           |
-
-
-```
-| 1000 |   |   | [command_lock](#command_lock)                                   |
-| 1010 |   |   | [command_unlock](#command_unlock)                               |
-| 2000 |   |   | [command_set_int](#command_set_int)                             |
-| 2020 |   |   | [command_set_string](#command_set_string)                       |
-| 2100 |   |   | command_get_int                                                 |
-| 2120 |   |   | command_get_string                                              |
-| 2200 |   |   | command_get_type                                                |
-| 2300 |   |   | command_int_incr                                                |
-| 2305 |   |   | command_int_decr                                                |
-| 2400 |   |   | command_list_add                                                |
-| 2410 |   |   | command_list_remove                                             |
-| 2800 |   |   | command_delete                                                  |
-| 2900 |   |   | command_set_key                                                 |
-| 2910 |   |   | command_get_key                                                 |
-| 2920 |   |   | command_purge_keys                                              |
-| 3000 |   |   | command_sync_int                                                |
-| 3020 |   |   | command_sync_string                                             |
-| 3100 |   |   | command_sync_key                                                |
-```
+| 0200 | Y | [command_control](#command_control)                             |
+| 0210 | Y | [command_snapshot_control](#command_snapshot_control)           |
+| 0400 |   | [command_promote_bucket](#command_promote_bucket)               |
+| 0410 |   | [command_remove_bucket](#command_remove_bucket)                 |
+| 1000 | Y | [command_lock](#command_lock)                                   |
+| 1001 | Y | [reply_locked](#reply_locked)                                   |
+| 1010 | Y | [command_lock_wait](#command_lock_wait)                         |
+| 1020 |   | [command_unlock](#command_unlock)                               |
+|      |   | **Data Operations**                                             |
+| 2000 | Y | [command_get_type](#command_get_type)                           |
+| 2001 | Y | [reply_data_type](#reply_data_type)                             |
+| 2010 | Y | [command_get_int](#command_get_int)                             |
+| 2011 | Y | [reply_data_int](#reply_data_int)                               |
+| 2020 | Y | [command_get_string](#command_get_string)                       |
+| 2021 | Y | [reply_data_string](#reply_data_string)                         |
+| 2030 | Y | [command_get_string_substr](#command_get_string_substr)         |
+| 2040 | Y | [command_get_string_length](#command_get_string_length)         |
+| 2041 | Y | [reply_data_string_length](#reply_data_string_length)           |
+| 2050 | Y | [command_get_list_count](#command_get_list_count)               |
+| 2051 | Y | [reply_list_count](#reply_list_count)                           |
+| 2060 | Y | [command_get_list](#command_get_list)                           |
+| 2070 | Y | [command_data_list_entry](#command_data_list_entry)             |
 
 ```
-Note: To promote performance on the server, CommandID's less than 1000 do not require access to the
-      clustered data.  CommandID's over 1000 internally require pipeline locks and need to be done
-      in sequence.  The sub-1000 commands do not, and can be handled without going through the more
-      expensive processing pipeline.
+command_get_list_entry
+reply_list_string
+command_get_list_byhash
+
+[command_set_int](#command_set_int)
+[command_set_string](#command_set_string)
+command_list_add
+reply_list_id
+command_list_remove
+command_list_remove_byhash
+
+command_int_incr
+command_int_decr
+
+command_delete
+
+command_purge_keys - purge the stored keys that do not have any keyhashes or maphashes in the cluster.
+command_sync_int
+command_sync_string
+command_sync_key
+```
+
+```
+Note: To promote performance on the server, CommandID's less than 1000 do not require 
+      access to the clustered data.  CommandID's over 1000 internally require pipeline 
+      locks and need to be done in sequence.  The sub-1000 commands do not, and can be 
+      handled without going through the more expensive processing pipeline.
 ```
 
 
@@ -164,6 +185,21 @@ Operations on data in the cluster can be done within the cluster, reducing the n
     Remove - remove a string from the list (client provides a hash of the string, rather than the whole string)
 
 
+    
+# Lists
+
+Lists are a valuable construct within teh cluster, but the extra flexibility does mean that the protocol becomes a little complex.   
+
+Some things to note:
+* An empty list does not exist.
+* Lists only contain strings (which are actually binary blobs, so can contain anything).
+* a List can expire, but individual entries in the list do not have different expiries.  
+* When an item is added to the list, it can include an expiry value.  This value will overwrite whatever expiry is already in there, and applies to the entire list.
+* when geting items from a list, you can:
+  * request all items in the list.
+  * request a particular item by index number.
+  * request a particular item by its [ValueHash](Terms#ValueHash).
+    
 
 
 # MESSAGE STRUCTURES.
@@ -255,10 +291,11 @@ Code: 0x0010
 ```
 
 Payload:
-* none
+* string - [client authentication block](Client-Authentication)
 
 Replies:
 * [reply_ack](#reply_ack); on success.
+* [reply_fail](#reply_fail); if the authentication was incompatible.
 * [reply_tryelsewhere](#reply_tryelsewhere); if the server is shutting down, or not accepting client connections.
 
 
@@ -621,38 +658,357 @@ Payload:
 * string - authentication info.
 * string - [command block](Command-Block)
 
+Replies: 
+* [reply_command_control](#reply_command_control)
+
+***
+### reply_command_control
+
+```
+Code: 0x0201
+```
+
+Payload: 
+* string - reply (JSON Structure specific to the command)
+
 ***
 ### command_snapshot_control
 
 This command is used by the server nodes to control the snapshot creation process.  
+See [Data-Snapshots](Data-Snapshots)
 
 ```
 Code: 0x0210
 ```
 
+Payload: 
+* long - phase
 
+Replies:
+* [reply_ack](#reply_ack);
+* [reply_fail](#reply_fail); if the server is going offline for any reason
 
------------------------------------------------------------------------
-promote_bucket(400)
+***
+### command_promote_bucket
 
 Used by the master of a bucket, to promote a backup copy to be the master.  
 
-Payload:
-  long - mask
-  long - hash (bucket)
+```
+Code: 0x0400
+```
 
------------------------------------------------------------------------
-remove_bucket(420)
+Payload:
+* long - mask
+* long - hash (bucket)
+
+Replies:
+* [reply_ack](#reply_ack);
+
+***
+### command_remove_bucket
 
 Used by the master of a bucket, to tell a backup copy that it is no longer needed and can be 
 destroyed.  The backup copy should not have any subscriptions or anything, so it doesn't need any 
 special information about where the master bucket is, although it should already know that from the 
 HASHMASK updates.
-erin@token.com.au
+
+```
+Code: 0x0410
+```
 
 Payload:
-  long - mask
-  long - hash (bucket)
+* long - mask
+* long - hash (bucket)
+
+Replies:
+* [reply_ack](#reply_ack);
+
+***
+### command_lock
+
+Set a cluster-wide lock.  Does not actually restrict access, but it is a mechanism where developers can co-ordinate the activities of multiple clients in regards to the cluster.
+If successful, this command will return a lock code.  This code must be used to unlock the lock.  This is so that other processes dont unlock something that it didnt lock.
+If the lock already exists, this will return a reply_fail.  The client is then encouraged to try again.
+If the server is unable to accept the lock, it will return immediately with reply_fail.  If you want the server to wait until the lock becomes available, then you should use [command_lock_wait](#command_lock_wait).
+
+```
+Code: 0x1000
+```
+
+Payload:
+* long - lock_hash - hash of the actual name of the lock.
+
+Returns:
+* reply_locked -
+* reply_fail
+
+***
+### reply_locked
+
+When a lock is requested, if successful, it returns a lock code.  This lock code is required to unlock that lock.
+
+```
+Code: 0x1001
+```
+
+Payload:
+* long - lockcode - the code that will be required to unlock the lock.
+
+***
+### command_lock_wait
+
+Similar to [command_lock](#command_lock) except it will wait the specified timeout before returning a fail if it is unable to obtain a lock.
+
+```
+Code: 0x1010
+```
+
+Payload:
+* long - lock_hash
+* long - timeout - time in mili-seconds to wait before giving up on the lock.
+
+Returns:
+* reply_locked - on success
+* reply_fail - if timeout is exceeded.
+
+***
+### command_unlock
+
+Unlock a specified lock.
+
+```
+Code: 0x1020
+```
+
+Payload:
+* long - lock_hash
+* long - lockcode
+
+Returns:
+* reply_ack - if the lock was successfully released.
+* reply_fail - if the lockcode was invalid.
+
+***
+### command_get_type
+
+Return the type of data that is in the value.
+See [reply_data_type](#reply_data_type) for return values.
+
+
+```
+Code: 0x2000
+```
+
+Payload:
+* long - map
+* long - hash
+
+Returns:
+* [reply_data_type](#reply_data_type); If data item exists.
+* [reply_fail](#reply_fail); if data item does not exist.
+
+***
+### reply_data_type
+
+Returns the data type of the map/key specified.
+
+```
+ 1 - Integer (64-bit)
+ 2 - String (32-bit length) 
+ 3 - List (of Strings)
+```
+
+```
+Code: 0x2001
+```
+
+Payload:
+* short int; type 
+
+***
+### command_get_int
+
+Get an integer (64-bit) key/value pair.
+
+```
+Code: 0x2010
+```
+
+Payload:
+* long; map hash
+* long; key hash
+
+Replies:
+* [reply_data_int](#reply_data_int); return the integer data.
+* [reply_fail](#reply_fail); if that data doesnt exist or has been expired.
+
+***
+### reply_data_int
+
+The integer (64-bit) result from a key lookup
+
+```
+Code: 0x2011
+```
+
+Payload:
+* long; map hash
+* long; key hash
+* long: value hash
+* long; value
+
+***
+### command_get_string
+
+Get a string key/value pair.
+
+```
+Code: 0x2020
+```
+
+Payload:
+* long; map hash
+* long; key hash
+
+Replies:
+* [reply_data_string](#reply_data_string); return the string data.
+* [reply_fail](#reply_fail); if that data doesnt exist or has been expired.
+
+***
+### reply_data_string
+
+The String (32-bit length) result from a key lookup
+
+```
+Code: 0x2021
+```
+
+Payload:
+* long; map hash
+* long; key hash
+* long: value hash
+* string; value
+
+***
+### command_get_string_substr
+
+Get a portion of a string.  
+The Start position indicates the start of the string to return. 
+If the Length is given as 0, then it will return till the end of the string.   If the Length is non-zero, then it will return up to that length.  If the string is not long enough to return up to that length, it will fail.
+
+For example, if the value has a length of 20, and it is asked a Start of 5, and a length of 50, it will reply with a fail because the string was not long enough.
+If you are not sure how long the string is, you can get that information from [command_get_string_length](#command_get_string_length).  Alternatively, use 0 as a length, to return everything till the end.
+
+NOTE: This command will return a reply_data_string which will include a value hash.  This value hash cannot be used for Check and Set operations, it will fail.  Check and Set only works with full strings.
+
+```
+Code: 0x2030
+```
+
+Payload:
+* long; map hash
+* long; key hash
+* integer; start position (0 being the first character)
+* integer; length (0 indicates; to the end of the string)
+
+Replies:
+* [reply_data_string](#reply_data_string); if the string exists, and within the specified bounds.
+* [reply_fail](#reply_fail); if the string exists.
+
+***
+### command_get_string_length
+
+Return the length of the string, 
+
+```
+Code: 0x2040
+```
+
+Payload: 
+* long; map hash
+* long; key hash
+
+Returns:
+* [reply_data_string_length](#reply_data_string_length); if value is found, and of the correct type.
+* [reply_fail](#reply_fail); if value is not found; or value is not the correct type.
+
+***
+### reply_data_string_length
+
+The length of a requested string.
+
+```
+Code: 0x2041
+```
+
+Payload:
+* long; length
+
+***
+### command_get_list_count
+
+Return the number of items in the list.
+
+```
+Code: 0x2050
+```
+
+Payload:
+* long; map hash
+* long: key hash
+
+Returns:
+* [reply_list_count](#reply_list_count); if the list exists, and is actually a list.
+* [reply_fail](#reply_fail); if the list does not exist, or is the wrong type.
+
+***
+### reply_list_count
+
+The count of items in a list.
+
+```
+Code: 0x2051
+```
+
+Payload:
+* Integer; count (32 bits)
+
+***
+### command_get_list
+
+This command will return an entire list.  It will reply with a [reply_list_count](#reply_list_count) if the list is found, and then it will send a number of [command_data_list](#command_data_list) commands, one for each entry in the list.
+
+```
+Code: 0x2060
+```
+
+Payload:
+* long; map hash
+* long; key hash
+
+Replies:
+* [reply_list_count](#reply_list_count); if the list exists, and is actually a list.
+* [reply_fail](#reply_fail); if the list does not exist, or is the wrong type.
+
+***
+### command_data_list_entry
+
+When a command_get_list is received, it will return with the number of items in the list, and then will send these command_data_list messages for each item in the list.
+
+```
+Code: 0x2070
+```
+
+Payload:
+* long; map hash
+* long; key hash
+* long; value hash
+* Integer; Position
+* String; value
+
+Replies:
+* [reply_ack](#reply_ack)
+* [reply_fail](#reply_fail)
 
 
 -----------------------------------------------------------------------
@@ -675,38 +1031,11 @@ Replies:
 -----------------------------------------------------------------------
   2020  set_string   set a variable length string key/value.
 -----------------------------------------------------------------------
-get_int(2100)
-
-get an integer (64-bit) key/value pair.
-
-Payload:
-  long - map hash (0 for non-map items)
-  long - key hash
-
-Replies:
-  data_int(2105), return the integer data.
-  nack(), if that data doesnt exist or has been expired.
-  tryelsewhere(4), if the bucket is being served by a different server.
   
 
------------------------------------------------------------------------
-data_int(2105)
-
-The integer (64-bit) result from a key lookup
-
-Reply.
-
-Payload:
-  long - map hash (0 for non-map items)
-  long - key hash
-  long - value
 
   
 
------------------------------------------------------------------------
-  2120  get_string   get a variable length string key/value.
------------------------------------------------------------------------
-  2200  get_type     get the type of the data.
 
 
 -----------------------------------------------------------------------
