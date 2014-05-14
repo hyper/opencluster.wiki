@@ -10,7 +10,7 @@ which wraps this protocol.
 
 The binary protocol is designed with performance in mind, but is still required to be flexible so that future changes to the protocol do not result in clients and servers of different versions being unable to communicate with each other.
 
-Therefore some struct rules regarding future changes is required.
+Therefore some strict rules regarding future changes is required.
 * When a protocol command or reply is published, changes (including behavior) will not be made to those operations.
 * If new functionality is required; new commands (and possibly replies) are required.  Do not make changes (or even expand) existing commands and replies.  Do not add new  replies to an existing command.
 * If you want different data in a reply from an existing command, then you need to create a new command.  When a client submits a command, it expects the certain replies to be in a particular format, and should not receive something different.
@@ -201,6 +201,10 @@ Some things to note:
   * request a particular item by its [ValueHash](Terms#ValueHash).
     
 
+# Try Elsewhere
+
+Every command could return a reply of [reply_tryelsewhere](#reply_tryelsewhere).  This is indicating that the server is going offline and the client needs to connect to a different server.  This reply is not going to be listed below for every message, but it can be received at any time.  The client needs to gracefully recover whenever this occurs.
+    
 
 # MESSAGE STRUCTURES.
 
@@ -282,9 +286,8 @@ Payload:
 ***
 ### command_hello
 
-This command is used by clients when they connect to a node. 
-It does not contain any additional information, so it remains merely a header.
-It can be sent at any time without any impact to the connection.
+This command is used by clients when they connect to a node.   It contains a string which is used for authentication.  If the authentication information is not compatible with the cluster server's security settings, the 
+
 
 ```
 Code: 0x0010
