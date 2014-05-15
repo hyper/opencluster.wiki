@@ -110,17 +110,16 @@ field.  A reply will always have the originating Command in that field.
 | 2320 | Y | [command_list_remove_byhash](#command_list_remove_byhash)       |
 | 2400 | Y | [command_delete](#command_delete)                               |
 | 2500 | Y | [command_set_keyvalue](#command_set_keyvalue)                   |
-
+| 2501 | Y | [reply_keyvalue_hash](#reply_keyvalue_hash)                     |
+| 2510 | Y | [command_set_keyvalue_int](#command_set_keyvalue_int)           |
+| 2520 | Y | [command_get_keyvalue](#command_get_keyvalue)                   |
+| 2521 | Y | [reply_keyvalue](#reply_keyvalue)                               |
+| 2522 | Y | [reply_keyvalue_int](#reply_keyvalue_int)                       |
+| 2530 | Y | [command_delete_keyvalue](#command_delete_keyvalue)             |
+| 2600 | Y | [command_int_incr](#command_int_incr)                           |
+| 2610 | Y | [command_int_decr](#command_int_decr)                           |
 
 ```
-
-command_get_keyvalue
-command_delete_keyvalue
-command_purge_keyvalues - purge the stored keys that do not have any keyhashes or maphashes in the cluster.
-
-command_int_incr
-command_int_decr
-
 command_sync_int
 command_sync_string
 command_sync_key
@@ -1204,16 +1203,141 @@ Returns:
 
 Set a keyvalue hash.   When items are stored in the cluster, they are referenced only by hashes.  For example, you may have a key of "CustomerID".  This gets converted into a hash which is a 64-bit number.   The server then does not actually know that the data is called "CustomerID".   If the client requires the actual "CustomerID" text to be stored in the cluster (as apposed to in code or config), then the client can set the keyvalue.  
 
+An expiry can be set so that entries can be removed automatically after some time.  This may not be useful to everyone but allows for data to be cleaned up over time.  
+
 Note: The keyvalue doesnt have to be just a hash of a key.  It can be a hash of anything.  It can be a hash of the Map name, the Key Name, the Lock name... even a hash of a value.   This data can be used as a simple and restricted one-dimensional array (using the hash as a key).   The contents of this array is distributed over the cluster so that the KeyValue details are actually stored in the same server as the Key is.  They are by nature kept together.
 
 ```
 Code: 0x2500
 ```
 
+Payload:
+* integer; expiry (in seconds, 0 indicates to never expire).
+* string; keyvalue
+
+Returns:
+* [reply_keyvalue_hash](#reply_keyvalue_hash); the calculated hash of the string provided.
+
+***
+### command_set_keyvalue_int
+
+Similar to [command_set_keyvalue](#command_set_keyvalue) but provides an integer instead of a string.  This is because an integer or a string can be used as a key.
+
+```
+Code: 0x2510
+```
+
+Payload:
+* integer; expiry (in seconds, 0 indicates to never expire).
+* long; keyvalue
+
+Returns:
+* [reply_keyvalue_hash](#reply_keyvalue_hash); the calculated hash of the string provided.
+
+***
+### command_get_keyvalue
+
+Get the keyvalue based on the provided hash.  If the keyvalue was stored as a string, a string will be returned, and if it was stored as an integer, an integer will be returned.
+
+```
+Code: 0x2520
+```
+
+Payload:
+* long; hash
+
+Returns:
+* reply_keyvalue; if stored as string
+* reply_keyvalue_int; if stored as an integer
+* reply_fail; if the keyvalue was not found.
+
+***
+### reply_keyvalue
+
+Returns the stored string associated with a particular keyvalue hash.
+
+```
+Code: 0x2521
+```
+
+Payload:
+* string; keyvalue
+
+***
+### reply_keyvalue_int
+
+Returns the stored integer associated with a particular keyvalue hash.
+
+```
+Code: 0x2522
+```
+
+Payload:
+* long; keyvalue
+
+***
+### command_delete_keyvalue
+
+Delete a keyvalue from the cluster.  This does not delete any data in maps, it merely removed the keyvalue that was specifically stored to identify that hash.  The items in the maps, can still be accessed via their calculated hashes.
+
+```
+Code: 0x2530
+```
+
+Payload:
+* long; hash
+
+Returns:
+* [reply_ack](#reply_ack); if the keyvalue was in the system and has been deleted.
+* [reply_fail](#reply_fail); if the keyvalue was not in the system.
+
+***
+### command_int_incr
+
+Increment an existing integer item (or essentially do a SET if the item does not exist).  This can be used in many cases instead of requiring a Lock.
+
+The 'amount' specified is a signed long.  This means that if you provide a negative number, you can actually do a decrement with this command.  
+
+Rollovers will not be allowed and will return a fail.
+
+```
+Code: 0x2600
+```
+
+Payload:
+* long; map hash
+* long; key hash
+* long; amount
+
+Replies:
+* [reply_data_int](#reply_data_int); if increment was successful.
+* [reply_fail](#reply_fail); if a rollover would occur, in which no data was modified.
+
+***
+### command_int_decr
+
+Decrement an existing integer item (or essentially do a SET if the item does not exist).  This can be used in many cases instead of requiring a Lock.
+
+The 'amount' specified is a signed long.  This means that if you provide a negative number, you can actually do an increment with this command.  
+
+Rollovers will not be allowed and will return a fail.
+
+```
+Code: 0x2610
+```
+
+Payload:
+* long; map hash
+* long; key hash
+* long; amount
+
+Replied:
+* [reply_data_int](#reply_data_int); if decrement was successful.
+* [reply_fail](#reply_fail); if a rollover would occur, in which no data was modified.
+
+
 
 -----------------------------------------------------------------------
-
-
 -----------------------------------------------------------------------
 command_sync_int(3000) 
 
@@ -1228,7 +1352,6 @@ Payload:
 Replies:
   reply_sync_ack(3005)
   reply_sync_fail(3006)
-  reply_tryelsewhere(4), if the server is shutting down, or not accepting client connections.
 
 -----------------------------------------------------------------------
 reply_sync_ack(3005)
