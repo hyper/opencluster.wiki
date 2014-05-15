@@ -84,7 +84,7 @@ field.  A reply will always have the originating Command in that field.
 | 1000 | Y | [command_lock](#command_lock)                                   |
 | 1001 | Y | [reply_locked](#reply_locked)                                   |
 | 1010 | Y | [command_lock_wait](#command_lock_wait)                         |
-| 1020 |   | [command_unlock](#command_unlock)                               |
+| 1020 | Y | [command_unlock](#command_unlock)                               |
 |      |   | **Data Operations**                                             |
 | 2000 | Y | [command_get_type](#command_get_type)                           |
 | 2001 | Y | [reply_data_type](#reply_data_type)                             |
@@ -110,13 +110,13 @@ field.  A reply will always have the originating Command in that field.
 | 2320 | Y | [command_list_remove_byhash](#command_list_remove_byhash)       |
 | 2400 | Y | [command_delete](#command_delete)                               |
 | 2500 | Y | [command_set_keyvalue](#command_set_keyvalue)                   |
-command_get_keyvalue
-command_delete_keyvalue
-command_purge_keyvalues - purge the stored keys that do not have any keyhashes or maphashes in the cluster.
 
 
 ```
 
+command_get_keyvalue
+command_delete_keyvalue
+command_purge_keyvalues - purge the stored keys that do not have any keyhashes or maphashes in the cluster.
 
 command_int_incr
 command_int_decr
@@ -151,8 +151,8 @@ These data types are also used for parameter passing in network operations.
 | Type    | Bytes      | Storable | Details                                                                   |
 |---------|------------|----------| -----------------------------------------------------------------|
 | Short   |  2         | No       | A 16-bit integer, only used in command parameters.  |
-| Integer |  4         | No       | A regular (32-bit) integer, signed.              |
-| Long    |  8         | Yes      | A long (64-bit) integer, signed.                                          |
+| Integer |  4         | No       | A regular (32-bit) integer, signed.                 |
+| Long    |  8         | Yes      | A long (64-bit) integer, signed.                    |
 | String  |  4 + data  | Yes      | A variable length string (max 2gb). Integer is the length, followed by the data. |
 
 	
@@ -178,18 +178,21 @@ This kind of thing is only needed if you are retreiving entire maps, rather than
 
 Operations on data in the cluster can be done within the cluster, reducing the need for a client to GET a value, modify it, and SET it again.
 
-  Integers
-    addition
-    subtraction
-    
-    
-  Lists (Strings)
-    Add - add a string to the list
-    Check - check to see if a string is in the list (client provides a hash of the string, rather than the whole string)
-    Remove - remove a string from the list (client provides a hash of the string, rather than the whole string)
+* Integers
+  * addition
+  * subtraction
+* Lists (Strings)
+  * Add - add a string to the list
+  * Check - check to see if a string is in the list (client provides a hash of the string, rather than the whole string)
+  * Remove - remove a string from the list (client provides a hash of the string, rather than the whole string)
 
 
-    
+# Strings
+
+When strings are mentioned in this document, we are specifically talking about a stream of data of a specified length.  These strings do not necesarily mean C strings (which are a stream of characters terminated by a NULL character).   Strings are defined by a 32-bit signed length, followed by a stream of characters of that length.
+
+This means that the string values stored in a map/key can be a binary blob of data, such as an image file.  It does not have to be a textual string.
+
 # Lists
 
 Lists are a valuable construct within teh cluster, but the extra flexibility does mean that the protocol becomes a little complex.   
@@ -203,6 +206,7 @@ Some things to note:
   * request all items in the list.
   * request a particular item by index number.
   * request a particular item by its [ValueHash](Terms#ValueHash).
+* All entries in a list will end up stored on the same server node.  They will not be distributed evenly across the cluster.   If you have a list with 10,000 items, all of those items will be in one spot.
     
 # Try Elsewhere
 
