@@ -5,9 +5,9 @@ When a server node connects to another node, it uses the [command_serverhello](B
 ### Questions
 
 * **Should we allow clusters to be setup with no authentication?**
-** Maybe a compromise.  If no authentication is required, then no admin functionality from clients.
+  * Maybe a compromise.  If no authentication is required, then no admin functionality from clients.
 * **What should happen if a server node joins with different authentication than the others?**
-** Should it be blocked?
+  * Should it be blocked?
 
 
 
