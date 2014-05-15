@@ -106,28 +106,32 @@ field.  A reply will always have the originating Command in that field.
 | 2210 | Y | [command_set_string](#command_set_string)                       |
 | 2300 | Y | [command_list_add](#command_list_add)                           |
 | 2301 | Y | [reply_list_id](#reply_list_id)                                 |
+| 2310 | Y | [command_list_remove](#command_list_remove)                     |
+| 2320 | Y | [command_list_remove_byhash](#command_list_remove_byhash)       |
+| 2400 | Y | [command_delete](#command_delete)                               |
+| 2500 | Y | [command_set_keyvalue](#command_set_keyvalue)                   |
+command_get_keyvalue
+command_delete_keyvalue
+command_purge_keyvalues - purge the stored keys that do not have any keyhashes or maphashes in the cluster.
 
 
 ```
-command_list_remove
-command_list_remove_byhash
+
 
 command_int_incr
 command_int_decr
 
-command_delete
-
-command_purge_keys - purge the stored keys that do not have any keyhashes or maphashes in the cluster.
 command_sync_int
 command_sync_string
 command_sync_key
 ```
 
 ```
-Note: To promote performance on the server, CommandID's less than 1000 do not require 
-      access to the clustered data.  CommandID's over 1000 internally require pipeline 
-      locks and need to be done in sequence.  The sub-1000 commands do not, and can be 
-      handled without going through the more expensive processing pipeline.
+Note: To promote performance on the server, CommandID's less than 0x1000 do not 
+      require access to the clustered data.  CommandID's over 0x1000 internally 
+      require pipeline locks and need to be done in sequence.  The sub-1000 
+      commands do not, and can be handled without going through the more 
+      expensive processing pipeline.
 ```
 
 
@@ -1125,13 +1129,82 @@ Replies:
 
 When an item is added to a list, it will end up in a particular position in that list.  This reply will acknowledge the entry and indicate which position the entry is in (in the list)
 
+```
+Code: 0x2301
+```
+
 Payload:
 * integer; position
 
 ***
+### command_list_remove
 
+Remove an entry from the list, by position within the list.
 
+```
+Code: 0x2310
+```
 
+Payload:
+* long; map hash
+* long; key hash
+* integer; Position
+
+Returns:
+* reply_ack; if successful
+* reply_fail; if either the value doesn't exist, or isn't a list, or an entry doesn't exist in that position.
+
+***
+### command_list_remove_byhash
+
+Remove an item from the list, based on the hash of the value.  Note; that it will remove all entries in the list with the same value.   If you need to remove only one, you need to specify it by position using [command_list_remove](#command_list_remove).
+
+```
+Code: 0x2320
+```
+
+Payload:
+* long; map hash
+* long; key hash
+* long; value hash
+
+Returns:
+* reply_ack; if successful
+* reply_fail; if either the value doesn't exist, or isn't a list, or an entry doesn't exist in that position.
+
+***
+### command_delete
+
+Remove a value from the cluster.  Note that there is no such thing as an empty map.  If the last item from a map is removed, essentially the whole map is removed.  Also, this process will not automatically remove any keyvalues that have been stored using [command_set_keyvalue](#command_set_keyvalue).   If the type is a list, all entries in the list will be removed.
+
+The command will not be removed until the item has been removed from the active cluster (this means that the item may momentarily exist on the backup nodes).
+
+The server does not support non-waiting deletes, but the client implementation does not have to wait for a succesful reply before moving on to other things.
+
+NOTE: Items that have been expected to have expired, do not also need to be specifically deleted.  Expired items are gone when they expire.
+
+```
+Code: 0x2400
+```
+
+Payload:
+* long; map hash
+* long; key hash
+
+Returns:
+* reply_ack; if the item was found and deleted.
+* reply_fail; if the item was not found.
+
+***
+### command_set_keyvalue
+
+Set a keyvalue hash.   When items are stored in the cluster, they are referenced only by hashes.  For example, you may have a key of "CustomerID".  This gets converted into a hash which is a 64-bit number.   The server then does not actually know that the data is called "CustomerID".   If the client requires the actual "CustomerID" text to be stored in the cluster (as apposed to in code or config), then the client can set the keyvalue.  
+
+Note: The keyvalue doesnt have to be just a hash of a key.  It can be a hash of anything.  It can be a hash of the Map name, the Key Name, the Lock name... even a hash of a value.   This data can be used as a simple and restricted one-dimensional array (using the hash as a key).   The contents of this array is distributed over the cluster so that the KeyValue details are actually stored in the same server as the Key is.  They are by nature kept together.
+
+```
+Code: 0x2500
+```
 
 
 -----------------------------------------------------------------------
