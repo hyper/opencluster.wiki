@@ -99,16 +99,16 @@ field.  A reply will always have the originating Command in that field.
 | 2051 | Y | [reply_list_count](#reply_list_count)                           |
 | 2060 | Y | [command_get_list](#command_get_list)                           |
 | 2070 | Y | [command_data_list_entry](#command_data_list_entry)             |
+| 2080 | Y | [command_get_list_entry](#command_get_list_entry)               |
+| 2081 | Y | [reply_list_string](#reply_list_string)                         |
+| 2090 | Y | [command_get_list_byhash](#command_get_list_byhash)             |
+| 2200 | Y | [command_set_int](#command_set_int)                             |
+| 2210 | Y | [command_set_string](#command_set_string)                       |
+| 2300 | Y | [command_list_add](#command_list_add)                           |
+| 2301 | Y | [reply_list_id](#reply_list_id)                                 |
+
 
 ```
-command_get_list_entry
-reply_list_string
-command_get_list_byhash
-
-[command_set_int](#command_set_int)
-[command_set_string](#command_set_string)
-command_list_add
-reply_list_id
 command_list_remove
 command_list_remove_byhash
 
@@ -200,11 +200,11 @@ Some things to note:
   * request a particular item by index number.
   * request a particular item by its [ValueHash](Terms#ValueHash).
     
-
 # Try Elsewhere
 
 Every command could return a reply of [reply_tryelsewhere](#reply_tryelsewhere).  This is indicating that the server is going offline and the client needs to connect to a different server.  This reply is not going to be listed below for every message, but it can be received at any time.  The client needs to gracefully recover whenever this occurs.
-    
+
+
 
 # MESSAGE STRUCTURES.
 
@@ -288,7 +288,6 @@ Payload:
 
 This command is used by clients when they connect to a node.   It contains a string which is used for authentication.  If the authentication information is not compatible with the cluster server's security settings, the 
 
-
 ```
 Code: 0x0010
 ```
@@ -322,11 +321,9 @@ Code: 0x0020
 Payload:
 * short int - command
 
-
 Replies:
 * [reply_ack](#reply_ack); if the command is accepted.
 * [reply_fail](#reply_fail); if the command is not known.
-
 
 ***
 ### command_shutting_down
@@ -343,7 +340,6 @@ Code: 0x0030
 
 Payload:
 * none
-
 
 Replies:
 * [reply_ack](#reply_ack); there is no failure condition that will mean anything.
@@ -997,6 +993,8 @@ Replies:
 ### command_data_list_entry
 
 When a command_get_list is received, it will return with the number of items in the list, and then will send these command_data_list messages for each item in the list.
+The server will probably implement some sort of adaptive throttling of the transmission of these messages. In other words it wont generally send them in a giant chunk.
+It should still be faster than requesting each item singularly, but items may arrive in bursts.
 
 ```
 Code: 0x2070
@@ -1011,34 +1009,132 @@ Payload:
 
 Replies:
 * [reply_ack](#reply_ack)
-* [reply_fail](#reply_fail)
+* [reply_fail](#reply_fail); returned if the client no longer wants to receive the entries.  May not be possible to stop sending them.
 
+***
+### command_get_list_entry
 
------------------------------------------------------------------------
-set_int(2000)
+Request a particular entry from the list by position in the list.  Note that the list positions start at zero.
 
-Set an integer (64-bit) key/value, overwriting if it exists.
+```
+Code: 0x2080
+```
 
 Payload:
-  long    - map hash (0 for non-map items)
-  long    - key hash
-  integer - expires (in seconds from now, 0 means it never expires)
-  long    - value (to be stored).
+* long; map hash
+* long; key hash
+* Integer; position.
 
 Replies:
-  ack(1)
-  tryelsewhere(4), if the server is shutting down, or not accepting client connections.
+* [reply_list_string](#reply_list_string); if value was found, is a list, and an entry exists at that position.
+* reply_fail; if the item was not able to be found for any reason.
+
+***
+### reply_list_string
+
+The string that is returned from a list.
+
+```
+Code: 0x2081
+```
+
+Payload:
+* long; value hash
+* integer; position
+* string; value
+
+*** 
+### command_get_list_byhash
+
+Get an entry in a list by its valuehash.   If there are multiple entries in the list with the same hash, it will only return the first one and will not indicate if there is more.
+
+```
+Code: 0x2090
+```
+
+Payload:
+* long; map hash
+* long; key hash
+* long; value hash
+
+Replies:
+* [reply_list_string](#reply_list_string); if value was found, is a list, and an entry exists with that value hash.
+* reply_fail; if the item was not able to be found for any reason.
+
+***
+### command_set_int
+
+Set an integer.  If this is used to overwrite a value, it will also override the type.  In other words, if if the existing value is a string or list, after this operation, the stored value will be an integer.  It does not convert between types.
+
+```
+Code: 0x2200
+```
+
+Payload:
+* long; map hash
+* long; key hash
+* integer; expires (in seconds from now, 0 means it never expires)
+* long; value (to be stored).
+
+Replies:
+* [reply_ack](#reply_ack); there is no reason why this would fail.
+
+***
+### command_set_string
+
+Set a variable length string.  If this is used to overwrite a value, it will also override the type.  In other words, if if the existing value is an integer or list, after this operation, the stored value will be a string.  It does not convert between types.
+
+```
+Code: 0x2210
+```
+
+Payload:
+* long; map hash
+* long; key hash
+* integer; expires (in seconds from now, 0 means it never expires, -1 means keep existing expiry)
+* string; value (to be stored).
+
+Replies:
+* [reply_ack](#reply_ack); there is no reason why this would fail.
+
+***
+### command_list_add
+
+Add a list entry.  If the existing value is a String (as apposed to a list), the existing value will not be kept.  Therefore, if you have a String, and want to turn it into a list, you will need to get that string value and then add it as a list item.
+
+When setting an expiry, you are setting an expiry for the entire list, not just this item in the list.   
+
+This operation allows you to specify the position this entry should be in.  If this number is higher than the total number of items already in the list, the item will be added to the bottom.   For example, if you have 12 items in the array, and you tell this item to go in position 20, it will simply be added to the end, and will not actually end up in position 20.
+
+```
+Code: 0x2300
+```
+
+Payload:
+* long; map hash
+* long; key hash
+* integer; expires (in seconds from now, 0 means it never expires, -1 means keep existing expiry)
+* integer; position; (0 indicates top of list; -1 indicates bottom of list; any other number means the position it should be)
+* string; value
+
+Replies:
+* [reply_list_id](#reply_list_id);  There is no reason why this action would fail.
+
+***
+### reply_list_id
+
+When an item is added to a list, it will end up in a particular position in that list.  This reply will acknowledge the entry and indicate which position the entry is in (in the list)
+
+Payload:
+* integer; position
+
+***
+
+
 
 
 
 -----------------------------------------------------------------------
-  2020  set_string   set a variable length string key/value.
------------------------------------------------------------------------
-  
-
-
-  
-
 
 
 -----------------------------------------------------------------------
