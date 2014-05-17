@@ -118,9 +118,10 @@ field.  A reply will always have the originating Command in that field.
 | 2530 | Y | [command_delete_keyvalue](#command_delete_keyvalue)             |
 | 2600 | Y | [command_int_incr](#command_int_incr)                           |
 | 2610 | Y | [command_int_decr](#command_int_decr)                           |
+|      |   | **Sync Operations**                                             |
+| 3000 |   | [command_sync_int](#command_sync_int)                           |
 
 ```
-command_sync_int
 command_sync_string
 command_sync_key
 ```
@@ -1335,45 +1336,29 @@ Replied:
 * [reply_data_int](#reply_data_int); if decrement was successful.
 * [reply_fail](#reply_fail); if a rollover would occur, in which no data was modified.
 
+***
+### command_sync_int
 
+Sync an integer (64-bit) key/value, overwriting if it exists.
 
------------------------------------------------------------------------
------------------------------------------------------------------------
-command_sync_int(3000) 
-
-Migrate an integer (64-bit) key/value, overwriting if it exists.
+```
+Code: 0x3000
+```
 
 Payload:
-  long - map hash
-  long - key hash
-  integer - expires (in seconds from now, 0 means it never expires)
-  long - value (to be stored).
+* long; map hash
+* long; key hash
+* integer; expires (in seconds from now, 0 means it never expires)
+* long; value (to be stored).
 
 Replies:
-  reply_sync_ack(3005)
-  reply_sync_fail(3006)
+* [reply_ack](#reply_ack); if this node is accepting data for this bucket.
+* [reply_fail](#reply_fail); if unable to store the data for some reason.
+
 
 -----------------------------------------------------------------------
-reply_sync_ack(3005)
-
-Acknowledge a sync operation, providing the information to indicate which sync operation was successful.
-
-Payload:
-  long - map hash
-  long - key hash
-
 -----------------------------------------------------------------------
-reply_sync_fail(3006)
-
-A sync operation failed.  This could be for any number of reasons.  Such as the server going 
-offline, or the buckets have been split and this bucket no longer is valid.
-
-Payload:
-  long - map hash
-  long - key hash
-
-
-
+-----------------------------------------------------------------------
 -----------------------------------------------------------------------
 command_sync_string(3020)
 
