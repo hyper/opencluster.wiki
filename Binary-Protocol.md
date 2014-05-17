@@ -120,11 +120,16 @@ field.  A reply will always have the originating Command in that field.
 | 2610 | Y | [command_int_decr](#command_int_decr)                           |
 |      |   | **Sync Operations**                                             |
 | 3000 |   | [command_sync_int](#command_sync_int)                           |
-
-```
-command_sync_string
-command_sync_key
-```
+| 3010 |   | [command_sync_string](#command_sync_string)                     |
+| 3020 |   | [command_sync_list_insert](#command_sync_list_insert)           |
+| 3030 |   | [command_sync_list_replace](#command_sync_list_replace)         |
+| 3040 |   | [command_sync_list_delete](#command_sync_list_delete)           |
+| 3050 |   | [command_sync_delete](#command_sync_delete)                     |
+| 3060 |   | [command_sync_keyvalue](#command_sync_keyvalue)                 |
+| 3070 |   | [command_sync_keyvalue_int](#command_sync_keyvalue_int)         |
+| 3080 |   | [command_sync_keyvalue_delete](#command_sync_keyvalue_delete)   |
+| 3090 |   | [command_sync_lock](#command_sync_lock)                         |
+| 30A0 |   | [command_sync_unlock](#command_sync_unlock)                     |
 
 ```
 Note: To promote performance on the server, CommandID's less than 0x1000 do not 
@@ -1355,82 +1360,184 @@ Replies:
 * [reply_ack](#reply_ack); if this node is accepting data for this bucket.
 * [reply_fail](#reply_fail); if unable to store the data for some reason.
 
+***
+### command_sync_string
 
------------------------------------------------------------------------
------------------------------------------------------------------------
------------------------------------------------------------------------
------------------------------------------------------------------------
-command_sync_string(3020)
+Sync a string key/value, overwriting if it exists.
 
-Migrate an string key/value, overwriting if it exists.
+````
+Code: 0x3010
+```
 
 Payload:
-  long - map hash
-  long - key hash
-  integer - expires (in seconds from now, 0 means it never expires)
-  string - value (to be stored).
+* long; map hash
+* long; key hash
+* integer; expires (in seconds from now, 0 means it never expires)
+* string; value (to be stored).
 
 Replies:
-  reply_sync_ack
-  reply_sync_fail
-  reply_tryelsewhere; if the server is shutting down, or not accepting client connections.
+* [reply_ack](#reply_ack); if this node is accepting data for this bucket.
+* [reply_fail](#reply_fail); if unable to store the data for some reason.
 
------------------------------------------------------------------------
-command_sync_key
+***
+### command_sync_list_insert
 
-Each hash potentially has a readable name associated with it, provided by the client.  We dont need 
-to include it with every single update, but for new items we will need to provide it.
+Insert a string into the list at a particular position.  Existing entries after this one will need to be moved down.
+
+The Expiry specified, is for the entire list, not just for the entry that is being inserted.
+
+````
+Code: 0x3020
+```
 
 Payload:
-  long - key or map hash
-  string  - name
+* long; map hash
+* long; key hash
+* integer; expires (in seconds from now, 0 means it never expires)
+* integer; position (absolute)
+* string; value (to be stored).
 
 Replies:
-  reply_ack
-  reply_tryelsewhere, if the server is shutting down, or not accepting client connections.
+* [reply_ack](#reply_ack); if this node is accepting data for this bucket.
+* [reply_fail](#reply_fail); if unable to store the data for some reason.
 
+***
+### command_sync_list_replace
 
------------------------------------------------------------------------
-command_sync_name
+Replace a string in a list at the specified position.  An existing entry should exist, and would be replaced.
 
-Each hash has either a readable name or an integer associated with it, provided by the client.  We 
-dont need to include it with every single update, but for new items we will need to provide it.
+The Expiry specified, is for the entire list, not just for the entry that is being replaced.
+
+```
+Code: 0x3030
+```
 
 Payload:
-  long - key hash
-  long - user index
+* long; map hash
+* long; key hash
+* integer; expires (in seconds from now, 0 means it never expires)
+* integer; position (absolute)
+* string; value (to be stored).
 
 Replies:
-  ack(1)
-  tryelsewhere(4), if the server is shutting down, or not accepting client connections.
+* [reply_ack](#reply_ack); if this node is accepting data for this bucket.
+* [reply_fail](#reply_fail); if unable to store the data for some reason.
 
+***
+### command_sync_list_delete
 
------------------------------------------------------------------------
-sync_name_ack(3105) [REPLY]
+Delete an entry in the list.  All entries following this one will be moved up.
 
-Acknowledge a sync name operation, providing the information to indicate which sync operation was successful.
-
-Payload:
-  long - key hash
-
------------------------------------------------------------------------
-sync_name_fail(3106) [REPLY]
-
-A sync operation failed.  This could be for any number of reasons.  Such as the server going 
-offline, or the buckets have been split and this bucket no longer is valid.
+```
+Code: 0x3040
+```
 
 Payload:
-  long - key hash
+* long; map hash
+* long; key hash
+* integer; position (absolute)
 
+Replies:
+* [reply_ack](#reply_ack); if this node is accepting data for this bucket.
+* [reply_fail](#reply_fail); if unable to store the data for some reason.
 
+***
+### command_sync_delete
 
------------------------------------------------------------------------
------------------------------------------------------------------------
------------------------------------------------------------------------
------------------------------------------------------------------------
------------------------------------------------------------------------
------------------------------------------------------------------------
------------------------------------------------------------------------
------------------------------------------------------------------------
------------------------------------------------------------------------
------------------------------------------------------------------------
+Delete a key/value entry.
+
+```
+Code: 0x3050
+```
+
+Payload:
+* long; map hash
+* long; key hash
+
+Returns:
+* [reply_ack](#reply_ack); if this node is accepting data for this bucket.
+* [reply_fail](#reply_fail); if unable to process for any reason.
+
+***
+### command_sync_keyvalue
+
+Add or update a KeyValue.
+
+```
+Code: 0x3060
+```
+
+Payload:
+* long; hash
+* string; keyvalue
+
+Returns:
+* [reply_ack](#reply_ack); if this node is accepting data for this bucket.
+* [reply_fail](#reply_fail); if unable to process for any reason.
+
+*** 
+### command_sync_keyvalue_int
+
+Add or update a KeyValue. 
+
+```
+Code: 0x3070
+```
+
+Payload:
+* long; hash
+* long; value
+
+Returns:
+* [reply_ack](#reply_ack); if this node is accepting data for this bucket.
+* [reply_fail](#reply_fail); if unable to process for any reason.
+
+***
+### command_sync_keyvalue_delete
+
+Delete a Keyvalue entry.
+
+```
+Code: 0x3080
+```
+
+Payload:
+* long; hash
+
+Returns:
+* [reply_ack](#reply_ack); if this node is accepting data for this bucket.
+* [reply_fail](#reply_fail); if unable to process for any reason.
+
+***
+### command_sync_lock
+
+Sync a lock that is previously set.  Includes the key to unlock it.
+
+```
+Code: 0x3090
+```
+
+Payload:
+* long; hash
+* long; code
+
+Returns:
+* [reply_ack](#reply_ack); if this node is accepting data for this bucket.
+* [reply_fail](#reply_fail); if unable to process for any reason.
+
+***
+### command_sync_unlock
+
+Release a lock that currently exists.
+
+```
+Code: 0x30A0
+```
+
+Payload:
+* long; hash
+
+Returns:
+* [reply_ack](#reply_ack); if this node is accepting data for this bucket.
+* [reply_fail](#reply_fail); if unable to process for any reason.
+
