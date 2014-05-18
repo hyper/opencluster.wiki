@@ -50,12 +50,10 @@ field.  A reply will always have the originating Command in that field.
 | ID (in HEX)  | C | Description                                                     |
 |------|---|-----------------------------------------------------------------|
 |      |   | **Handshake**                                                   |
-| 0001 | Y | [reply_ack](#reply_ack)                                         |
-| 0002 | Y | [reply_fail](#reply_fail)                                       |
-| 0003 | Y | [reply_failinfo](#reply_failinfo)                               |
-| 0004 | Y | [reply_tryelsewhere](#reply_tryelsewhere)                       |
-| 0005 | Y | [reply_unknown](#reply_unknown)                                 |
+| 0001 | Y | [reply_tryelsewhere](#reply_tryelsewhere)                       |
+| 0002 | Y | [reply_unknown](#reply_unknown)                                 |
 | 0010 | Y | [command_hello](#command_hello)                                 |
+| 0011 | Y | [reply_hello](#reply_hello)                                     |
 | 0020 | Y | [command_capabilities](#command_capabilities)                   |
 | 0030 | Y | [command_shuttingdown](#command_shuttingdown)                   |
 | 0040 | Y | [command_goodbye](#command_goodbye)                             |
@@ -222,53 +220,16 @@ Every command could return a reply of [reply_tryelsewhere](#reply_tryelsewhere).
 Note that some messages are commands, and some are replies.
 
 
-***
-### reply_ack
-General acknowlegement.  Used when no data is returned.
-
-```
-Code: 0x0001
-```
-
-Payload:
-* none
-
-
-***
-### reply_fail
-General failure reply.  Used when no data is returned.
-```
-Code: 0x0002
-```
-
-Payload:
-* none
-
-***
-### reply_failinfo
-
-General failure reply, to indicate that something failed, but this time return an error code and a
-descriptive string.
-
-```
-Code: 0x0003
-```
-
-Payload:
-* integer - error code.  
-* string  - descriptive string of the failure.
-
 
 ***
 ### reply_tryelsewhere
-
 This reply is returned when the server is unable to respond with the data requested. 
 This can be because the server is leaving the cluster.
  
 It contains the information of a different server to try.
 
 ```
-Code: 0x0004
+Code: 0x0001
 ```
 
 Payload:
@@ -276,7 +237,6 @@ Payload:
 
 ***
 ### reply_unknown 
-
 This reply is returned when the command was not known on the server.  If the 
 client is using a newer protocol that has newer commands, and it sends one to a 
 server that doesn't understand it, the server will send this reply.  The client 
@@ -286,7 +246,7 @@ This is only to be used as a reply.  There should be no such thing as a 'reply'
 that is not known.
 
 ```
-Code: 0x0005
+Code: 0x0002
 ```
 
 Payload:
@@ -296,7 +256,6 @@ Payload:
 
 ***
 ### command_hello
-
 This command is used by clients when they connect to a node.   It contains a string which is used for authentication.  If the authentication information is not compatible with the cluster server's security settings, the 
 
 ```
@@ -307,9 +266,26 @@ Payload:
 * string - [client authentication block](Client-Authentication)
 
 Replies:
-* [reply_ack](#reply_ack); on success.
-* [reply_fail](#reply_fail); if the authentication was incompatible.
-* [reply_tryelsewhere](#reply_tryelsewhere); if the server is shutting down, or not accepting client connections.
+* [reply_hello_ack](#reply_hello_ack); on success.
+* [reply_hello_fail](#reply_hello_fail); if the authentication was incompatible.
+
+***
+### reply_hello_ack
+The client authenticated and has been accepted.
+```
+Code: 0x0011
+```
+Payload:
+* none
+
+***
+### reply_hello_fail
+The authentication that was provided was invalid and the server did not accept this client connection.  The server will not accept any further commands from this client and will probably close the connection.
+```
+Code: 0x0012
+```
+Payload:
+* none
 
 
 ***
