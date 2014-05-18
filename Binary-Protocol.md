@@ -81,11 +81,11 @@ field.  A reply will always have the originating Command in that field.
 |      |   | **Node Operations**                                             |
 | 0200 | Y | [command_control](#command_control)                             |
 | 0210 | Y | [command_snapshot_control](#command_snapshot_control)           |
+|      |   | **Data Operations**                                             |
 | 1000 | Y | [command_lock](#command_lock)                                   |
 | 1001 | Y | [reply_locked](#reply_locked)                                   |
 | 1010 | Y | [command_lock_wait](#command_lock_wait)                         |
 | 1020 | Y | [command_unlock](#command_unlock)                               |
-|      |   | **Data Operations**                                             |
 | 2000 | Y | [command_get_type](#command_get_type)                           |
 | 2001 | Y | [reply_data_type](#reply_data_type)                             |
 | 2010 | Y | [command_get_int](#command_get_int)                             |
