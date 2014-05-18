@@ -76,11 +76,11 @@ field.  A reply will always have the originating Command in that field.
 | 0130 |   | [command_finalise_migration](#command_finalise_migration)       |
 | 0131 |   | [reply_migration_complete](#reply_migration_complete)           |
 | 0132 |   | [reply_migration_failed](#reply_migration_failed)               |
+| 0140 |   | [command_promote_bucket](#command_promote_bucket)               |
+| 0150 |   | [command_remove_bucket](#command_remove_bucket)                 |
 |      |   | **Node Operations**                                             |
 | 0200 | Y | [command_control](#command_control)                             |
 | 0210 | Y | [command_snapshot_control](#command_snapshot_control)           |
-| 0400 |   | [command_promote_bucket](#command_promote_bucket)               |
-| 0410 |   | [command_remove_bucket](#command_remove_bucket)                 |
 | 1000 | Y | [command_lock](#command_lock)                                   |
 | 1001 | Y | [reply_locked](#reply_locked)                                   |
 | 1010 | Y | [command_lock_wait](#command_lock_wait)                         |
@@ -653,6 +653,42 @@ Code: 0x0132
 Payload:
 * long - mask
 * long - hash (bucket)
+
+***
+### command_promote_bucket
+
+Used by the master of a bucket, to promote a backup copy to be the master.  
+
+```
+Code: 0x0140
+```
+
+Payload:
+* long - mask
+* long - hash (bucket)
+
+Replies:
+* [reply_ack](#reply_ack);
+
+***
+### command_remove_bucket
+
+Used by the master of a bucket, to tell a backup copy that it is no longer needed and can be 
+destroyed.  The backup copy should not have any subscriptions or anything, so it doesn't need any 
+special information about where the master bucket is, although it should already know that from the 
+HASHMASK updates.
+
+```
+Code: 0x0150
+```
+
+Payload:
+* long - mask
+* long - hash (bucket)
+
+Replies:
+* [reply_ack](#reply_ack);
+
   
 
 ***
@@ -699,41 +735,6 @@ Payload:
 Replies:
 * [reply_ack](#reply_ack);
 * [reply_fail](#reply_fail); if the server is going offline for any reason
-
-***
-### command_promote_bucket
-
-Used by the master of a bucket, to promote a backup copy to be the master.  
-
-```
-Code: 0x0400
-```
-
-Payload:
-* long - mask
-* long - hash (bucket)
-
-Replies:
-* [reply_ack](#reply_ack);
-
-***
-### command_remove_bucket
-
-Used by the master of a bucket, to tell a backup copy that it is no longer needed and can be 
-destroyed.  The backup copy should not have any subscriptions or anything, so it doesn't need any 
-special information about where the master bucket is, although it should already know that from the 
-HASHMASK updates.
-
-```
-Code: 0x0410
-```
-
-Payload:
-* long - mask
-* long - hash (bucket)
-
-Replies:
-* [reply_ack](#reply_ack);
 
 ***
 ### command_lock
