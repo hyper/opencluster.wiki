@@ -74,8 +74,6 @@ field.  A reply will always have the originating Command in that field.
 | 0121 |   | [reply_control_bucket_complete](#reply_control_bucket_complete) |
 | 0122 |   | [reply_control_bucket_failed](#reply_control_bucket_failed)     |
 | 0130 |   | [command_finalise_migration](#command_finalise_migration)       |
-| 0131 |   | [reply_migration_complete](#reply_migration_complete)           |
-| 0132 |   | [reply_migration_failed](#reply_migration_failed)               |
 | 0140 |   | [command_promote_bucket](#command_promote_bucket)               |
 | 0150 |   | [command_remove_bucket](#command_remove_bucket)                 |
 |      |   | **Node Operations**                                             |
@@ -623,36 +621,8 @@ Payload:
 * string  - alternate data node, supplying the [Connection String](Connection-String) for that server (that was originally supplied by that server)
 
 Replies:
-* [reply_migration_complete](#reply_migration_complete)
-* [reply_migration_failed](#reply_migration_failed)
-
-***
-### reply_migration_complete
-
-Indicates that the process of transferring control of a bucket (either primary or secondary) has completed.
-
-```
-Code: 0x0131
-```
-
-Payload:
-* long - mask
-* long - hash (bucket)
-
-***
-### reply_migration_failed
-
-The process for completing the migration of a bucket failed.  This could be due to invalid data, or 
-a bucket split within the cluster.  The originating server should clear out the data involved in the 
-migration and allow loadlevels to initiate the process again.
-
-```
-Code: 0x0132
-```
-
-Payload:
-* long - mask
-* long - hash (bucket)
+* [reply_ack](#reply_ack)
+* [reply_failed](#reply_failed)
 
 ***
 ### command_promote_bucket
