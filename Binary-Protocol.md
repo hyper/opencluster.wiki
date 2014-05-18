@@ -154,7 +154,7 @@ These data types are also used for parameter passing in network operations.
 ```
     
 | Type    | Bytes      | Storable | Details                                                                   |
-|---------|------------|----------| -----------------------------------------------------------------|
+|---------|------------|----------| ----------------------------------------------------|
 | Short   |  2         | No       | A 16-bit integer, only used in command parameters.  |
 | Integer |  4         | No       | A regular (32-bit) integer, signed.                 |
 | Long    |  8         | Yes      | A long (64-bit) integer, signed.                    |
