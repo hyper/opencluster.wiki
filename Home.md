@@ -4,6 +4,7 @@ Welcome to the opencluster wiki!
 
 * [Setting up a Cluster](Setting-up-a-Cluster)
 * [Client Libraries](Client-Libraries)
+* [Maps Explained](Maps-Explained)
 * [Security](Security)
 * [Snapshots](Data-Snapshots)
 
