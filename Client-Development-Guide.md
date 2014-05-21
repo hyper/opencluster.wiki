@@ -11,6 +11,7 @@ Whether or not the client opts to communicate through a limited set of nodes, or
 
 Generally, the client would follow the following pattern:
 
+
 | FROM CLIENT | DETAILS | FROM SERVER |
 |-------------|---------|-------------|
 | [command_hello](Binary-Protocol#command_hello)                     | client sends 'hello' after connecting on the tcp port |  |
@@ -39,4 +40,15 @@ Internally, the Map and Key is actually represented by a hash, rather than the a
 | FROM CLIENT | DETAILS | FROM SERVER |
 |-------------|---------|-------------|
 
+
+
+### Clients connecting to all servers
+
+A client has the option of connecting to one server and sending all data requests to that single server, which will route the request to the appropriate server that has the data.
+Alternatively, the client can connect to all the servers directly and make the request directly to the server that it knows holds the data.  This method can be used in situations where absolute minimal latency is required.
+
+#### How does the client know when a new server joins the cluster?
+
+The client would maintain a map of hashmasks to keep track of which server controls which data (based on buckets).
+When a new server joins the cluster, the buckets will start migrating to that new server, and the client would start getting notifications that buckets are moving from particular servers.  The client should then see holes in its map of hashmasks.  It will then need to make a request to one of hte servers (preferably the one that previously held the hashmask), asking what the server is that controls that bucket.   The client should then receive connect information.   When it connects to that server, it should start getting notifications of new buckets that server is receiving.  Otherwise, the client can make additional requests to fill holes in its hashmask mapping.
 

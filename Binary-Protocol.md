@@ -1,7 +1,8 @@
 The client and servers use a binary protocol to communicate.
 
 ```
-This base protocol is for a TCP connection.  
+This base protocol is for a TCP connection.
+
 An additional UDP protocol may be implemented 
 which wraps this protocol.
 ```
@@ -32,10 +33,10 @@ All communications begin with a 12-byte header.
 
 # Summary of Commands and Replies
 
-* All commands require a reply.  
-* A reply takes the same format as a command, and has the same 12-byte header.  
-* A command can generate different replies as needed.  
-* A single 'command' will always return a single 'reply', although it may trigger further commands to come.  
+* All commands require a reply.
+* A reply takes the same format as a command, and has the same 12-byte header.
+* A command can generate different replies as needed.
+* A single 'command' will always return a single 'reply', although it may trigger further commands to come.
 * The reply will include a param that indicates the commandID that it is replying to.
 
 The commands and replies are (items that are marked client (C), are ones that the client cares about, the others are node-to-node items):
@@ -47,21 +48,30 @@ be so.  Commands are always recognised by having a 0 in the ReplyCmd
 field.  A reply will always have the originating Command in that field.
 ```
 
-| ID (in HEX)  | C | Description                                                     |
+| ID (in HEX)  | C | Description                                             |
 |------|---|-----------------------------------------------------------------|
 |      |   | **Handshake**                                                   |
 | 0001 | Y | [reply_tryelsewhere](#reply_tryelsewhere)                       |
 | 0002 | Y | [reply_unknown](#reply_unknown)                                 |
 | 0010 | Y | [command_hello](#command_hello)                                 |
-| 0011 | Y | [reply_hello](#reply_hello)                                     |
+| 0011 | Y | [reply_hello_ack](#reply_hello_ack)                             |
+| 0012 | Y | [reply_hello_fail](#reply_hello_fail)                           |
 | 0020 | Y | [command_capabilities](#command_capabilities)                   |
-| 0030 | Y | [command_shuttingdown](#command_shuttingdown)                   |
+| 0021 | Y | [reply_capabilities_ack](#reply_capabilities_ack)               |
+| 0022 | Y | [reply_capabilities_fail](#reply_capabilities_fail)             |
+| 0030 | Y | [command_shutting_down](#command_shutting_down)                 |
+| 0031 | Y | [reply_shutting_down_ack](#reply_shutting_down_ack)             |
 | 0040 | Y | [command_goodbye](#command_goodbye)                             |
+| 0041 | Y | [reply_goodbye_ack](#reply_goodbye_ack)                         |
 | 0050 | Y | [command_ping](#command_ping)                                   |
-| 0060 |   | [command_serverhello](#command_serverhello)                     |
+| 0051 | Y | [reply_ping](#reply_ping)                                       |
+| 0060 |   | [command_server_hello](#command_server_hello)                   |
+| 0061 |   | [reply_server_hello_ack](#reply_server_hello_ack)               |
+| 0062 |   | [reply_server_hello_fail](#reply_server_hello_fail)             |
 | 0070 | Y | [command_request_serverinfo](#command_request_serverinfo)       |
-| 0080 | Y | [command_server_info](#command_server_info)                     |
-| 0090 | Y | [command_hashmask](#command_hashmask)                           |
+| 0071 | Y | [reply_server_info](#reply_server_info)                         |
+| 0080 | Y | [command_hashmask](#command_hashmask)                           |
+| 0081 | Y | [reply_hashmask_ack](#reply_hashmask_ack)                       |
 |      |   | **Node Synchronisation**                                        |
 | 0100 |   | [command_req_loadlevels](#command_req_loadlevels)               |
 | 0101 |   | [reply_loadlevels](#reply_loadlevels)                           |
@@ -72,8 +82,14 @@ field.  A reply will always have the originating Command in that field.
 | 0121 |   | [reply_control_bucket_complete](#reply_control_bucket_complete) |
 | 0122 |   | [reply_control_bucket_failed](#reply_control_bucket_failed)     |
 | 0130 |   | [command_finalise_migration](#command_finalise_migration)       |
+| 0131 |   | [reply_finalise_migration_ack](#reply_finalise_migration_ack)   |
+| 0132 |   | [reply_reply_finalise_migration_failed](#reply_reply_finalise_migration_failed) |
 | 0140 |   | [command_promote_bucket](#command_promote_bucket)               |
+| 0141 |   | [reply_promote_bucket_ack](#reply_promote_bucket_ack)           |
+| 0142 |   | [reply_promote_bucket_fail](#reply_promote_bucket_fail)         |
 | 0150 |   | [command_remove_bucket](#command_remove_bucket)                 |
+| 0151 |   | [reply_remove_bucket_ack](#reply_remove_bucket_ack)             |
+| 0152 |   | [reply_remove_bucket_fail](#reply_remove_bucket_fail)           |
 |      |   | **Node Operations**                                             |
 | 0200 | Y | [command_control](#command_control)                             |
 | 0210 | Y | [command_snapshot_control](#command_snapshot_control)           |
@@ -309,242 +325,245 @@ Payload:
 * short int - command
 
 Replies:
-* [reply_ack](#reply_ack); if the command is accepted.
-* [reply_fail](#reply_fail); if the command is not known.
+* [reply_capabilities_ack](#reply_capabilities_ack); if the command is accepted.
+* [reply_capabilities_fail](#reply_capabilities_fail); if the command is not known.
+
+***
+### reply_capabilities_ack
+The requested command is accepted by the server.
+```
+Code: 0x0021
+```
+Payload:
+* none
+
+*** 
+### reply_capabilities_fail
+The requested command is not accepted by the server.
+```
+Code: 0x0021
+```
+Payload:
+* none
+
 
 ***
 ### command_shutting_down
-
-This command is used by server to tell other nodes that it is shutting down. 
-
+This command is used by server to tell other nodes (server and client) that it is shutting down. 
 * It does not contain any additional information, so it remains merely a header.
 * When a node receives this command from another node, it will mark that node as shutting down and will not attempt to move buckets to it, will remove that node as a backup to any other buckets.
 * It will also mark the node to not try and connect to it for a while (or at all?).
-
 ```
 Code: 0x0030
 ```
-
 Payload:
 * none
-
 Replies:
-* [reply_ack](#reply_ack); there is no failure condition that will mean anything.
+* [reply_shutting_down_ack](#reply_shutting_down_ack); there is no failure condition that will mean anything.
 
+***
+### reply_shutting_down_ack
+Acknowledge that the shutting down command was received.
+```
+Code: 0x0031
+```
+Payload:
+* none
 
 ***
 ### command_goodbye
-
-This command is used by servers or clients to indicate that the connection is about to be
-dropped. 
-
+This command is used by servers or clients to indicate that the connection is about to be dropped. 
 * It does not contain any additional information, so it remains merely a header.
-* When a [reply_ack](#reply_ack) is received, the connection can be closed.
-* If this is sent from a client, it will cause all registered events for this client to be cleared, buffers to be reduced, and so on.  
+* When a [reply_goodbye_ack](#reply_goodbye_ack) is received, the connection can be closed.
+* If this is sent from a client, it will cause all registered events for this client to be cleared, buffers to be reduced, and so on.
 * If the client sends a goodbye and then changes its mind, its capabilities will be diminished, and the server may drop the connection anyway.
-* If this is sent from a server to a client, it will attempt to wait for a [reply_ack](#reply_ack) from the client, but if the client takes too long to respond, it will drop the connection anyway.
+* If this is sent from a server to a client, it will attempt to wait for a [reply_goodbye_ack](#reply_goodbye_ack) from the client, but if the client takes too long to respond, it will drop the connection anyway.
 * If this is sent from a server to a server, then certain synchronisations should already be in place, but any that are outstanding will need to be resolved.
-
 ```
 Code: 0x0040
 ```
-
 Payload:
 * none
-
-
 Replies:
-* [reply_ack](#reply_ack); there is no failure condition that will mean anything.
+* [reply_goodbye_ack](#reply_goodbye_ack); there is no failure condition that will mean anything.
 
+***
+### reply_goodbye_ack
+```
+Code: 0x0041
+```
+Payload:
+* none
 
 ***
 ### command_ping
-
-This command is used to ensure that the server node is responding.  The client can send it
-periodically if it wants, and the servers will send it to each other from time to time.
-
+This command is used to ensure that the server node is responding.  The client can send it periodically if it wants, and the servers will send it to each other from time to time.  The client would not be expected to respond to these commands within a certain timeframe, only the servers.
 ```
 Code: 0x0050
 ```
-
 Payload:
 * none
 
 Replies:
-* [reply_ack](#reply_ack); there is no failure condition that will mean anything.
+* [reply_ping](#reply_ping); there is no failure condition that will mean anything.
 
+***
+### reply_ping
+```
+Code: 0x0051
+```
+Payload:
+* none
 
 ***
 ### command_server_hello
-
 This command is used by a server when it is connecting to another server.  It will include the
 connection string so that the cluster can publish it to clients and other servers. 
 
 ```
-NOTE: the string it provides is an address, and that address should be resolvable to all the other
-      server nodes in the cluster, and potentially clients as well (although client connections are 
-      only mandatory if it is using a method where it talks directly to each server node rather than 
-      relaying through a single one).
-```
-
-```
 Code: 0x0060
 ```
-
 Payload:
-* string - connect info (normally in the form "IP:port", but can be any resolvable standard format)
-* string - authentication block.  See [Server Authentication](Server-Authentication).
+* string; [Connection String](Connection-String)
+* string; [Server Authentication](Server-Authentication).
 
 Replies:
-* [reply_ack](#reply_ack)
-* [reply_tryelsewhere](#reply_tryelsewhere); if the server is shutting down, or not accepting client connections.
+* [reply_server_hello_ack](#reply_server_hello_ack); if the authentication was successful
+* [reply_server_hello_fail](#reply_server_hello_fail); if the authentication failed, or any other fault.
+
+***
+### reply_server_hello_ack
+Returned to a [command_server_hello](#command_server_hello) if the authentication is successful.
+
+This reply includes a connection string, this is because the connecting server may only have limited connection information for this server, this string should be a complete connection block for the server, and the existing details should be replaced by this more accurate connection block.  It is not expected that the connection would be dropped and new connection made based on this string.   The client may cache these details though for future connections if that is how it is implemented.
+
+After this reply is sent, the server will then begin sending [command_hashmask](#command_hashmask) messages to indicate which buckets this server is controlling.  The connecting server can then use that information to know which gaps it has in its server list, and specifically ask for the server details of a bucket it is missing with [command_request_serverinfo](#command_request_serverinfo).  It would keep doing that until it has a complete list covering all the hashmasks.
+
+```
+Code: 0x0061
+```
+Payload:
+* string; [Connection String](Connection-String)
+
+***
+### reply_server_hello_fail
+Returned if the authentication failed.  No additional data is provided.
+```
+Code: 0x0062
+```
+Payload:
+* none
 
 ***
 ### command_request_serverinfo
-
-This request asks the server to send all the server information.  It will return an ack, and then initiate a [command_server_info](#command_server_info) for each server in the cluster.  This is typically used by servers and clients when they first connect to a node so that they have a list of the other servers in the cluster in case they lose connection and must connect to another node.  
-
+This request asks the server to send server information for a particular hashmask.  It will return a [reply_server_info](#reply_server_info) with the information for the the primary and secondary servers that handle that hashmask. This is typically used by servers to get a full list of servers in the cluster, and clients when they first connect to a node so that they have a list of the other servers in the cluster in case they lose connection and must connect to another node.
 ```
-Code: 0x0080
+Code: 0x0070
 ```
-
 Payload:
-* string - see [Connection-String](Connection-String) 
-
+* long; hash to look up
 Replies:
-* [reply_ack](#reply_ack) followed by multiple [command_server_info](#command_server_info) 
-
-
+* [reply_server_info](#reply_server_info); there should not be a fail condition, otherwise the cluster would be broken.
 
 ***
-### command_server_info
-
-Sends information about a server that is in the cluster to another node or client.  Normally is sent 
-when a client or node connects, and needs a list of all the server nodes in the cluster.  The client 
-has the option to connect to each server that it knows about.
-
+### reply_server_info
+The information about the primary and secondary servers that handle the requested hashmask.
 ```
-Code: 0x0080
+Code: 0x0071
 ```
-
 Payload:
-* string - see [Connection-String](Connection-String) 
-
-Replies:
-* [reply_ack](#reply_ack)
+* long; mask
+* long; hash
+* string; primary server, see [Connection-String](Connection-String) 
+* string; secondary server, see [Connection-String](Connection-String) 
 
 ***
 ### command_hashmask
-
-Sends an updated hashmask.   Clients that connect to each server node would need to keep track of the hashmasks to know which server to talk to.   Clients that do not connect to each server will not care and can discard these messages.
-
+Sent from a server node to all connected nodes, indicating an updated hashmask.   Server nodes, and Clients that connect to each server node would need to keep track of the hashmasks to know which server to talk to.   Clients that do not connect to each server will not care and can discard these messages.
 ```
-Code: 0x0090
+Code: 0x0080
 ```
-
 Payload:
 * long - mask
 * long - hash
 * integer - instance count (-1 = not hosted, 0 = primary, 1 or more = backup).
-
 Replies:
-* [reply_ack](#reply_ack)
-
+* [reply_hashmask_ack](#reply_hashmask_ack)
 
 ***
-### command_req_loadlevels
-
-Asks a server for its loadlevels.  The information returned is used to determine if data should be rebalanced.  This command is only applicable for server nodes communicating with each other.  If a client connection attemps this command (did not authenticate with [command_server_hello](#command_server_hello)), it will return a fail, but really should close the connection because the client has performed an illegal operation and cannot be trusted.
-
+### reply_hashmask_ack
 ```
-Code: 0x0100
+Code: 0x0081
 ```
-
 Payload:
 * none
 
+***
+### command_req_loadlevels
+Asks a server for its loadlevels.  The information returned is used to determine if data should be re-balanced.  This command is only applicable for server nodes communicating with each other.  If a client connection attemps this command (did not authenticate with [command_server_hello](#command_server_hello)), it will be assumed that the connection has been corrupted and will close the socket.   If a client receives this command, it can respond with [reply_unknown](#reply_unknown) or simply drop the connection.
+```
+Code: 0x0100
+```
+Payload:
+* none
 Replies:
 * [reply_loadlevels](#reply_loadlevels)
-* [reply_fail](#reply_fail) - if a client sent this command, connection should also be closed.
 
 ***
 ### reply_loadlevels
-
-Reply with the nodes current load levels.  This is used to determine if the data in the cluster 
-needs to be balanced.
-
+Reply with the nodes current load levels.  This is used to determine if the data in the cluster needs to be balanced.
 ```
 Code: 0x0101
 ```
-
 Payload:
-* integer - number of primary buckets
-* integer - number of backup buckets
-* integer - transfer states (0 = not currently transferring a bucket, 1 = currently transferring a bucket).
+* integer; number of primary buckets
+* integer; number of backup buckets
+* integer; transfer states (0 = not currently transferring a bucket, 1 = currently transferring a bucket).
 
 ***
 ### command_accept_bucket
-
 Tells a node start accepting data for a hashmask (essentially a bucket).
-
 ```
 Code: 0x0110
 ```
-
 Payload:
-* long - mask
-* long - hash (bucket)
+* long; mask
+* long; hash (bucket)
 
 Replies:
 * [reply_accepting_bucket](#reply_accepting_bucket) - if it can accept a bucket
 * [reply_cant_accept_bucket](#reply_cant_accept_bucket) - if it cannot accept a bucket.
 
-
 ***
 ## reply_cant_accept_bucket
-
-Indicates that the node cant accept the bucket.  Doesn't need to give a reason, but it could be 
-because the node already has that bucket in some way, or it is currently in the process of 
-transferring another bucket.
-
+Indicates that the node cant accept the bucket.  Doesn't need to give a reason, but it could be because the node already has that bucket in some way, or it is currently in the process of transferring another bucket.
 ```
 Code: 0x0111
 ```
-
 Payload:
-* long - mask
-* long - hash (bucket)
+* none
 
 ***
 ### reply_accepting_bucket
-
 Indicates that the node is now accepting the transfer of that bucket.
-
 ```
 Code: 0x0112
 ```
-
 Payload:
-* long - mask
-* long - hash (bucket)
+* none
 
 ***
 ### command_control_bucket
-
-Used by a node that is switching control with the other node.  The level indicates what the target 
-should be after this completes.  So if level is 0, then the target must currently be level 1.  If 
-the level is 1, then the target must currently be level 0.
+Used by a node that is switching control with the other node.  The level indicates what the target should be after this completes.  So if level is 0, then the target must currently be level 1.  If the level is 1, then the target must currently be level 0.
 
 For this to succeed, the target node should already have this bucket in some capacity or another.
-
 ```
 Code: 0x0120
 ```
-
 Payload:
-* long - mask
-* long - hash (bucket)
-* integer - level
+* long; mask
+* long; hash (bucket)
+* integer; level
 
 Replies:
 * [reply_control_bucket_complete](#reply_control_bucket_complete)
@@ -552,90 +571,114 @@ Replies:
 
 ***
 ### reply_control_bucket_complete
-
-Indicates that the process of transferring control of a bucket (either primary or secondary) has 
-completed.
-
+Indicates that the process of transferring control of a bucket (either primary or secondary) has completed.
 ```
 Code: 0x0121
 ```
-
 Payload:
-* long - mask
-* long - hash (bucket)
+* none
 
 ***
 ### reply_control_bucket_failed
-
-The process for completing the control of a bucket failed.  This could be due to invalid data, or a 
-bucket split within the cluster.  The originating server should clear out the data involved in the 
-migration (if it was migrating) and allow loadlevels to initiate the process again.  It can assume at this point that the target node has cleared its data of this bucket too if it was migrating.  If a server received a control command that was incompatible with its picture, then it will assume that it is correct still.  For example, if a node is master of a bucket, but another server tells it to become master, it will reply that the operation failed, but will continue being master of that bucket.   For good measure it will probably send out a message to the entire cluster telling it that it is the master of the cluster.
-
+The process for completing the control of a bucket failed.  This could be due to invalid data, or a bucket split within the cluster.  The originating server should clear out the data involved in the migration (if it was migrating) and allow loadlevels to initiate the process again.  It can assume at this point that the target node has cleared its data of this bucket too if it was migrating.  If a server received a control command that was incompatible with its picture, then it will assume that it is correct still.  For example, if a node is master of a bucket, but another server tells it to become master, it will reply that the operation failed, but will continue being master of that bucket.   For good measure it will probably send out a message to the entire cluster telling it that it is the master of the cluster.
 ```
 Code: 0x0121
 ```
-
 Payload:
-* long - mask
-* long - hash (bucket)
+* none
 
 ***
 ### command_finalise_migration
-
-Used by a node that has migrated a bucket to another server.  When all the data has been migrated, 
-this command will tell the other node that all data is migrated, and it is now either a primary or a 
-backup, and the alternate node is X.
-
+Used by a node that has migrated a bucket to another server.  When all the data has been migrated, this command will tell the other node that all data is migrated, and it is now either a primary or a backup, and the alternate node is X.
 ```
 Code: 0x0130
 ```
-
 Payload:
-* long - mask
-* long - hash (bucket)
-* integer - level
-* string  - alternate data node, supplying the [Connection String](Connection-String) for that server (that was originally supplied by that server)
-
+* long; mask
+* long; hash (bucket)
+* integer; level
+* string; alternate data node, supplying the [Connection String](Connection-String) for that server (that was originally supplied by that server)
 Replies:
-* [reply_ack](#reply_ack)
-* [reply_failed](#reply_failed)
+* [reply_finalise_migration_ack](#reply_finalise_migration_ack)
+* [reply_reply_finalise_migration_failed](#reply_reply_finalise_migration_failed)
+
+***
+### reply_finalise_migration_ack
+The finalise process completed successfully
+```
+Code: 0x0131
+```
+Payload:
+* none
+
+***
+### reply_reply_finalise_migration_failed
+```
+Code: 0x0132
+```
+Payload:
+* none
 
 ***
 ### command_promote_bucket
-
-Used by the master of a bucket, to promote a backup copy to be the master.  
-
+Used by the master of a bucket, to promote a backup copy to be the master.
 ```
 Code: 0x0140
 ```
-
 Payload:
-* long - mask
-* long - hash (bucket)
-
+* long; mask
+* long; hash (bucket)
 Replies:
-* [reply_ack](#reply_ack);
+* [reply_promote_bucket_ack](#reply_promote_bucket_ack); if the bucket was promoted.
+* [reply_promote_bucket_fail](#reply_promote_bucket_fail); if the server no longer has the bucket.
+
+***
+### reply_promote_bucket_ack
+If the bucket was promoted.
+```
+Code: 0x0141
+```
+
+***
+### reply_promote_bucket_fail
+If the server no longer has the bucket.
+```
+Code: 0x0142
+```
+
+
 
 ***
 ### command_remove_bucket
-
-Used by the master of a bucket, to tell a backup copy that it is no longer needed and can be 
-destroyed.  The backup copy should not have any subscriptions or anything, so it doesn't need any 
-special information about where the master bucket is, although it should already know that from the 
-HASHMASK updates.
-
+Used by the master of a bucket, to tell a backup copy that it is no longer needed and can be destroyed.  The backup copy should not have any subscriptions or anything, so it doesn't need any special information about where the master bucket is, although it should already know that from the HASHMASK updates.
 ```
 Code: 0x0150
 ```
-
 Payload:
-* long - mask
-* long - hash (bucket)
+* long; mask
+* long; hash (bucket)
 
 Replies:
-* [reply_ack](#reply_ack);
+* [reply_remove_bucket_ack](#reply_remove_bucket_ack); if the server had the bucket and has removed it.
+* [reply_remove_bucket_fail](#reply_remove_bucket_fail); if the server no longer has the bucket.
 
-  
+***
+### reply_remove_bucket_ack
+If the server had the bucket and has removed it.
+```
+Code: 0x0151
+```
+Payload: 
+* none
+
+***
+### reply_remove_bucket_fail
+If the server no longer has the bucket.   The server should then at some point get a hashmask update indicating that the bucket has moved, and if need be, can 
+```
+Code: 0x0152
+```
+Payload:
+* string; server should now have that bucket... or an empty string if it doesnt know.
 
 ***
 ### command_control
@@ -666,9 +709,18 @@ Payload:
 * string - reply (JSON Structure specific to the command)
 
 ***
-### command_snapshot_control
+### reply_command_control_fail
+This reply is returned when the authentication failed when attempting a control command.  This reply is not used if the command operation itself failed.
+```
+Code: 0x0202
+```
+Payload:
+*none
 
-This command is used by the server nodes to control the snapshot creation process.  
+***
+### command_snapshot_control
+A snapshot is triggered using a single [command_control](#command_control) to one of the nodes, but these commands are sent around to all the different nodes when they move to the different phases.   This means that when a node moves to a new phase in the snapshot process, it sends one of these commands to every single other server node in the cluster.
+This command is used by the server nodes to control the snapshot creation process.
 See [Data-Snapshots](Data-Snapshots)
 
 ```
@@ -679,8 +731,24 @@ Payload:
 * long - phase
 
 Replies:
-* [reply_ack](#reply_ack);
-* [reply_fail](#reply_fail); if the server is going offline for any reason
+* [reply_snapshot_control_ack](#reply_snapshot_control_ack);
+* [reply_snapshot_control_fail](#reply_snapshot_control_fail); if the server is going offline for any reason, which it shouldn't be during a snapshot process.  If any node returns this, the snapshot process should really abort.
+
+***
+### reply_snapshot_control_ack
+Returned if the snapshot control was accepted by the other node.
+```
+Code: 0x0211
+```
+Payload:
+* none
+
+***
+### reply_snapshot_control_fail
+Returned if the snapshot process cannot complete by this node.   This probably means the snapshot will be incomplete, and the cluster probably is in an unstable state too.
+
+* [reply_snapshot_control_ack](#reply_snapshot_control_ack);
+* [reply_snapshot_control_fail](#reply_snapshot_control_fail); if the server is going offline for any reason, which it shouldn't be during a snapshot process.  If any node returns this, the snapshot process should really 
 
 ***
 ### command_lock
