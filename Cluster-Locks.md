@@ -15,21 +15,18 @@ When a lock is requested, a unique code is returned, or otherwise called a token
 
 The token, also allows a client to connect to other servers in the cluster, and control the same lock.
 
-When a cluster lock is created, it specifies a Timeout value (in 
-seconds).  This timeout value means that if the client is lost from the 
-cluster for that amount of time, the lock is released.  Developers 
-should choose this value carefully.  Too high a timeout and the system 
-could get blocked for too long if a client dies.  If the timeout is too 
-low, then locks could get dropped too quickly if a client is moving 
-connections from server to server. Normally 15 seconds would be 
-appropriate.  Every situation is different though.
+### Lock Timeouts
+
+When a cluster lock is created, it specifies a Timeout value (in seconds).  This timeout value is a failsafe to release the lock if the client is not able to do so.   
+
+Developers should choose this value carefully.  Too high a timeout and the system could get blocked for too long if a client dies.  If the timeout is too low, then locks could get dropped too quickly if a client is moving connections from server to server. Normally 15 seconds would be appropriate.  Every situation is different though.
 
 
 ## Client Implementation.
 
 ### Setting a Lock
 
-* When setting a lock, the client calls the LOCK command, and provides, the hash of the lock, the lockTimeout, and the idleTimeout.
+* When setting a lock, the client calls the LOCK command, and provides the hash of the lock and the lockTimeout.
 * The lockTimeout is the amount of seconds to wait if a lock of the same hash already exists.  If it is unable to obtain the lock within that time, it will return a failure indicating lock timeout.
 * When a lock is obtained, a unique token representing that lock is returned.
 * Once the lock is estabilished, the client that made the request will need to remain connected to the server.  If it loses connection to the server, it has until that idleTimeout to connect to another server and provide that unique token.  

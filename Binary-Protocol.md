@@ -92,19 +92,41 @@ field.  A reply will always have the originating Command in that field.
 | 0152 |   | [reply_remove_bucket_fail](#reply_remove_bucket_fail)           |
 |      |   | **Node Operations**                                             |
 | 0200 | Y | [command_control](#command_control)                             |
+| 0201 | Y | [reply_command_control](#reply_command_control)                 |
+| 0202 | Y | [reply_command_control_fail](#reply_command_control_fail)       |
 | 0210 | Y | [command_snapshot_control](#command_snapshot_control)           |
+| 0211 | Y | [reply_snapshot_control_ack](#reply_snapshot_control_ack)       |
+| 0212 | Y | [reply_snapshot_control_fail](#reply_snapshot_control_fail)     |
 |      |   | **Data Operations**                                             |
 | 1000 | Y | [command_lock](#command_lock)                                   |
-| 1001 | Y | [reply_locked](#reply_locked)                                   |
+| 1001 | Y | [reply_lock_ack](#reply_lock_ack)                               |
+| 1002 | Y | [reply_lock_fail](#reply_lock_fail)                             |
 | 1010 | Y | [command_lock_wait](#command_lock_wait)                         |
+| 1011 | Y | [reply_lockwait_ack](#reply_lockwait_ack)                       |
+| 1012 | Y | [reply_lockwait_timeout](#reply_lockwait_timeout)               |
 | 1020 | Y | [command_unlock](#command_unlock)                               |
+| 1021 | Y | [reply_unlock_ack](#reply_unlock_ack)                           |
+| 1022 | Y | [reply_unlock_fail](#reply_unlock_fail)                         |
+| 1030 | Y | [command_lock_touch](#command_lock_touch)                       |
+| 1031 | Y | [reply_locktouch_ack](#reply_locktouch_ack)                     |
+| 1032 | Y | [reply_locktouch_fail](#reply_locktouch_fail)                   |
+| 1040 | Y | [command_lock_expired](#command_lock_expired)                   |
+| 1041 | Y | [reply_lock_expired_ack](#reply_lock_expired_ack)               |
 | 2000 | Y | [command_get_type](#command_get_type)                           |
 | 2001 | Y | [reply_data_type](#reply_data_type)                             |
+| 2002 | Y | [reply_type_fail](#reply_type_fail)                             |
 | 2010 | Y | [command_get_int](#command_get_int)                             |
 | 2011 | Y | [reply_data_int](#reply_data_int)                               |
+| 2012 | Y | [reply_getint_fail](#reply_getint_fail)                         |
 | 2020 | Y | [command_get_string](#command_get_string)                       |
 | 2021 | Y | [reply_data_string](#reply_data_string)                         |
+| 2022 | Y | [reply_getstr_fail](#reply_getstr_fail)                         |
 | 2030 | Y | [command_get_string_substr](#command_get_string_substr)         |
+| 2031 | Y | [reply_data_substring](#reply_data_substring)                   |
+| 2032 | Y | [reply_getsubstr_fail](#reply_getsubstr_fail)                   |
+
+
+
 | 2040 | Y | [command_get_string_length](#command_get_string_length)         |
 | 2041 | Y | [reply_data_string_length](#reply_data_string_length)           |
 | 2050 | Y | [command_get_list_count](#command_get_list_count)               |
@@ -697,6 +719,7 @@ Payload:
 
 Replies: 
 * [reply_command_control](#reply_command_control)
+* [reply_command_control_fail](#reply_command_control_fail)
 
 ***
 ### reply_command_control
@@ -746,99 +769,184 @@ Payload:
 ***
 ### reply_snapshot_control_fail
 Returned if the snapshot process cannot complete by this node.   This probably means the snapshot will be incomplete, and the cluster probably is in an unstable state too.
+```
+Code: 0x0212
+```
+Payload:
+* none
 
-* [reply_snapshot_control_ack](#reply_snapshot_control_ack);
-* [reply_snapshot_control_fail](#reply_snapshot_control_fail); if the server is going offline for any reason, which it shouldn't be during a snapshot process.  If any node returns this, the snapshot process should really 
 
 ***
 ### command_lock
 
-Set a cluster-wide lock.  Does not actually restrict access, but it is a mechanism where developers can co-ordinate the activities of multiple clients in regards to the cluster.
-If successful, this command will return a lock code.  This code must be used to unlock the lock.  This is so that other processes dont unlock something that it didnt lock.
-If the lock already exists, this will return a reply_fail.  The client is then encouraged to try again.
-If the server is unable to accept the lock, it will return immediately with reply_fail.  If you want the server to wait until the lock becomes available, then you should use [command_lock_wait](#command_lock_wait).
-
+Set a cluster-wide lock.  Does not actually restrict access, but it is a mechanism where developers can co-ordinate the activities of multiple clients in regards to the cluster.  
+* If successful, this command will return a lock code.  This code must be used to unlock the lock.  This is so that other processes dont unlock something that it didnt lock.  
+* If the lock already exists, this will return a reply_fail.  The client is then encouraged to try again.  
+* If the server is unable to accept the lock, it will return immediately with reply_fail.  If you want the server to wait until the lock becomes available, then you should use [command_lock_wait](#command_lock_wait).  
+* 
 ```
 Code: 0x1000
 ```
-
 Payload:
-* long - lock_hash - hash of the actual name of the lock.
-
+* long; hash of the actual name of the lock.
+* long; timeout failsafe (in seconds).
 Returns:
-* reply_locked -
-* reply_fail
+* [reply_lock_ack](#reply_lock_ack); if the lock was not already set by another request.
+* [reply_lock_fail](#reply_lock_fail); if the lock was previously set, then another cannot request the same one.
 
 ***
-### reply_locked
-
+### reply_lock_ack
 When a lock is requested, if successful, it returns a lock code.  This lock code is required to unlock that lock.
-
 ```
 Code: 0x1001
 ```
-
 Payload:
-* long - lockcode - the code that will be required to unlock the lock.
+* long; lockcode - the code that will be required to unlock the lock.
+
+***
+### reply_lock_fail
+If the lock already exists, it cannot be locked until until it has been unlocked.
+```
+Code: 0x1002
+```
+Payload:
+* none
 
 ***
 ### command_lock_wait
-
 Similar to [command_lock](#command_lock) except it will wait the specified timeout before returning a fail if it is unable to obtain a lock.
-
 ```
 Code: 0x1010
 ```
-
 Payload:
-* long - lock_hash
-* long - timeout - time in mili-seconds to wait before giving up on the lock.
+* long; lock_hash
+* long; failsafe timeout (in seconds).
+* long; locking timeout - time in mili-seconds to wait before giving up on the lock.
 
 Returns:
-* reply_locked - on success
-* reply_fail - if timeout is exceeded.
+* [reply_lockwait_ack](#reply_lockwait_ack); on success
+* [reply_lockwait_timeout](#reply_lockwait_timeout); if timeout is exceeded.
+
+***
+### reply_lockwait_ack
+When a lock is requested, if successful, it returns a lock code.  This lock code is required to unlock that lock.
+```
+Code: 0x1011
+```
+Payload:
+* long; lockcode - the code that will be required to unlock the lock.
+
+***
+### reply_lockwait_timeout
+The lockwait will wait until the lock becomes available, but if the locking timeout expires before the lock can be established, then it will return this timeout reply.
+```
+Code: 0x1012
+```
+Payload:
+* none
 
 ***
 ### command_unlock
-
 Unlock a specified lock.
-
 ```
 Code: 0x1020
 ```
-
 Payload:
-* long - lock_hash
-* long - lockcode
+* long; lock_hash
+* long; lockcode
 
 Returns:
-* reply_ack - if the lock was successfully released.
-* reply_fail - if the lockcode was invalid.
+* [reply_unlock_ack](#reply_unlock_ack); if the lock was successfully released.
+* [reply_unlock_fail](#reply_unlock_fail); if the lockcode was invalid.
+
+***
+### reply_unlock_ack
+If the unlock succeeded.
+```
+Code: 0x1021
+```
+Payload:
+* none
+
+***
+### reply_unlock_fail
+If either the lock was no longer valid, or the lock_code was invalid.
+```
+Code: 0x1022
+```
+Payload:
+* none
+
+***
+### command_lock_touch
+Since locks are given a failsafe timeout, this command is able to reset the timeout on a lock.  This will allow a client to set a lock with a very low failsafe timeout, yet perform lengthy operations by periodically reseting the timeout.
+```
+Code: 0x1030
+```
+Payload:
+* long; lock hash
+* long; lock code
+* long; new failsafe timeout
+Replies:
+* [reply_locktouch_ack](#reply_locktouch_ack); if the lock is still valid, and timeout has been renewed.
+* [reply_locktouch_fail](#reply_locktouch_fail); if the lock has expired, or the lock code is invalid.
+
+***
+### reply_locktouch_ack
+if the lock is still valid, and timeout has been renewed.
+```
+Code: 0x1031
+```
+Payload:
+* none
+
+***
+### reply_locktouch_fail
+if the lock has expired, or the lock code is invalid.
+```
+Code: 0x1032
+```
+Payload:
+* none
+
+***
+### command_lock_expired
+If the lock has expired, it will attempt to send a command to the connected client that owns the lock.  This may not always be possible.
+```
+Code: 0x1040
+```
+Payload:
+* long; lock hash
+Replies: 
+* [reply_lock_expired_ack](#reply_lock_expired_ack); 
+
+***
+### reply_lock_expired_ack
+No matter what the client thinks about the lock being expired, it should simply return an ack.
+```
+Code: 0x1041
+```
+Payload:
+* none
 
 ***
 ### command_get_type
-
-Return the type of data that is in the value.
+Return the type of data that is in the value.  
 See [reply_data_type](#reply_data_type) for return values.
-
 
 ```
 Code: 0x2000
 ```
-
 Payload:
-* long - map
-* long - hash
-
+* long; map hash
+* long; key hash
 Returns:
 * [reply_data_type](#reply_data_type); If data item exists.
-* [reply_fail](#reply_fail); if data item does not exist.
+* [reply_type_fail](#reply_type_fail); if data item does not exist.
 
 ***
 ### reply_data_type
-
 Returns the data type of the map/key specified.
-
 ```
  1 - Integer (64-bit)
  2 - String (32-bit length) 
@@ -848,36 +956,37 @@ Returns the data type of the map/key specified.
 ```
 Code: 0x2001
 ```
-
 Payload:
 * short int; type 
 
+*** 
+### reply_type_fail
+If the key was not found.
+```
+Code: 0x2002
+```
+Payload:
+* none
+
 ***
 ### command_get_int
-
 Get an integer (64-bit) key/value pair.
-
 ```
 Code: 0x2010
 ```
-
 Payload:
 * long; map hash
 * long; key hash
-
 Replies:
 * [reply_data_int](#reply_data_int); return the integer data.
-* [reply_fail](#reply_fail); if that data doesnt exist or has been expired.
+* [reply_getint_fail](#reply_getint_fail); if that data doesnt exist or has been expired.
 
 ***
 ### reply_data_int
-
 The integer (64-bit) result from a key lookup
-
 ```
 Code: 0x2011
 ```
-
 Payload:
 * long; map hash
 * long; key hash
@@ -885,36 +994,47 @@ Payload:
 * long; value
 
 ***
+### reply_getint_fail
+The data does not exist or has been expired.
+```
+Code: 0x2012
+```
+Payload: 
+* none
+
+***
 ### command_get_string
-
 Get a string key/value pair.
-
 ```
 Code: 0x2020
 ```
-
 Payload:
 * long; map hash
 * long; key hash
-
 Replies:
 * [reply_data_string](#reply_data_string); return the string data.
-* [reply_fail](#reply_fail); if that data doesnt exist or has been expired.
+* [reply_getstr_fail](#reply_getstr_fail); if that data doesnt exist or has been expired.
 
 ***
 ### reply_data_string
-
 The String (32-bit length) result from a key lookup
-
 ```
 Code: 0x2021
 ```
-
 Payload:
 * long; map hash
 * long; key hash
 * long: value hash
 * string; value
+
+***
+### reply_getstr_fail
+The data does not exist or has expired.
+```
+Code: 0x2022
+```
+Payload:
+* none
 
 ***
 ### command_get_string_substr
@@ -931,16 +1051,46 @@ NOTE: This command will return a reply_data_string which will include a value ha
 ```
 Code: 0x2030
 ```
-
 Payload:
 * long; map hash
 * long; key hash
 * integer; start position (0 being the first character)
 * integer; length (0 indicates; to the end of the string)
-
 Replies:
-* [reply_data_string](#reply_data_string); if the string exists, and within the specified bounds.
-* [reply_fail](#reply_fail); if the string exists.
+* [reply_data_substring](#reply_data_substring); if the string exists, and within the specified bounds.
+* [reply_getsubstr_fail](#reply_getsubstr_fail); if the string exists.
+
+***
+### reply_data_substring
+The String (32-bit length) result from a key lookup
+```
+Code: 0x2031
+```
+Payload:
+* long; map hash
+* long; key hash
+* long: value hash
+* string; value
+
+***
+### reply_getsubstr_fail
+The data does not exist or has expired.
+```
+Code: 0x2032
+```
+Payload:
+* none
+
+
+
+
+
+
+
+
+
+
+
 
 ***
 ### command_get_string_length
