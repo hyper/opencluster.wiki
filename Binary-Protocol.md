@@ -76,14 +76,14 @@ field.  A reply will always have the originating Command in that field.
 | 0100 |   | [command_req_loadlevels](#command_req_loadlevels)               |
 | 0101 |   | [reply_loadlevels](#reply_loadlevels)                           |
 | 0110 |   | [command_accept_bucket](#command_accept_bucket)                 |
-| 0111 |   | [reply_cant_accept_bucket](#reply_cant_accept_bucket)           |
-| 0112 |   | [reply_accepting_bucket](#reply_accepting_bucket)               |
+| 0111 |   | [reply_accepting_bucket](#reply_accepting_bucket)               |
+| 0112 |   | [reply_cant_accept_bucket](#reply_cant_accept_bucket)           |
 | 0120 |   | [command_control_bucket](#command_control_bucket)               |
 | 0121 |   | [reply_control_bucket_complete](#reply_control_bucket_complete) |
 | 0122 |   | [reply_control_bucket_failed](#reply_control_bucket_failed)     |
 | 0130 |   | [command_finalise_migration](#command_finalise_migration)       |
 | 0131 |   | [reply_finalise_migration_ack](#reply_finalise_migration_ack)   |
-| 0132 |   | [reply_reply_finalise_migration_failed](#reply_reply_finalise_migration_failed) |
+| 0132 |   | [reply_finalise_migration_failed](#reply_finalise_migration_failed) |
 | 0140 |   | [command_promote_bucket](#command_promote_bucket)               |
 | 0141 |   | [reply_promote_bucket_ack](#reply_promote_bucket_ack)           |
 | 0142 |   | [reply_promote_bucket_fail](#reply_promote_bucket_fail)         |
@@ -97,7 +97,7 @@ field.  A reply will always have the originating Command in that field.
 | 0210 | Y | [command_snapshot_control](#command_snapshot_control)           |
 | 0211 | Y | [reply_snapshot_control_ack](#reply_snapshot_control_ack)       |
 | 0212 | Y | [reply_snapshot_control_fail](#reply_snapshot_control_fail)     |
-|      |   | **Data Operations**                                             |
+|      |   | **Locking**                                                     |
 | 1000 | Y | [command_lock](#command_lock)                                   |
 | 1001 | Y | [reply_lock_ack](#reply_lock_ack)                               |
 | 1002 | Y | [reply_lock_fail](#reply_lock_fail)                             |
@@ -112,26 +112,36 @@ field.  A reply will always have the originating Command in that field.
 | 1032 | Y | [reply_locktouch_fail](#reply_locktouch_fail)                   |
 | 1040 | Y | [command_lock_expired](#command_lock_expired)                   |
 | 1041 | Y | [reply_lock_expired_ack](#reply_lock_expired_ack)               |
+|      |   | **Data Operations**                                             |
 | 2000 | Y | [command_get_type](#command_get_type)                           |
-| 2001 | Y | [reply_data_type](#reply_data_type)                             |
-| 2002 | Y | [reply_type_fail](#reply_type_fail)                             |
+| 2001 | Y | [reply_datatype_int](#reply_datatype_int)                       |
+| 2002 | Y | [reply_datatype_string](#reply_datatype_string)                 |
+| 2003 | Y | [reply_datatype_list](#reply_datatype_list)                     |
+| 2004 | Y | [reply_type_notexist](#reply_type_notexist)                     |
 | 2010 | Y | [command_get_int](#command_get_int)                             |
 | 2011 | Y | [reply_data_int](#reply_data_int)                               |
-| 2012 | Y | [reply_getint_fail](#reply_getint_fail)                         |
+| 2012 | Y | [reply_getint_wrongtype](#reply_getint_wrongtype)               |
+| 2013 | Y | [reply_getint_notexist](#reply_getint_notexist)                 |
 | 2020 | Y | [command_get_string](#command_get_string)                       |
 | 2021 | Y | [reply_data_string](#reply_data_string)                         |
-| 2022 | Y | [reply_getstr_fail](#reply_getstr_fail)                         |
+| 2022 | Y | [reply_getstr_wrongtype](#reply_getstr_wrongtype)               |
+| 2023 | Y | [reply_getstr_notexist](#reply_getstr_notexist)                 |
 | 2030 | Y | [command_get_string_substr](#command_get_string_substr)         |
 | 2031 | Y | [reply_data_substring](#reply_data_substring)                   |
-| 2032 | Y | [reply_getsubstr_fail](#reply_getsubstr_fail)                   |
-
-
-
+| 2032 | Y | [reply_getsubstr_wrongtype](#reply_getsubstr_wrongtype)         |
+| 2033 | Y | [reply_getsubstr_notexist](#reply_getsubstr_notexist)           |
 | 2040 | Y | [command_get_string_length](#command_get_string_length)         |
 | 2041 | Y | [reply_data_string_length](#reply_data_string_length)           |
+| 2042 | Y | [reply_getstrlen_wrongtype](#reply_getstrlen_wrongtype)         |
+| 2043 | Y | [reply_getstrlen_notexist](#reply_getstrlen_notexist)           |
+
 | 2050 | Y | [command_get_list_count](#command_get_list_count)               |
 | 2051 | Y | [reply_list_count](#reply_list_count)                           |
+| 2052 | Y | [reply_listcount_wrongtype](#reply_listcount_wrongtype)         |
+| 2053 | Y | [reply_listcount_notexist](#reply_listcount_notexist)           |
+
 | 2060 | Y | [command_get_list](#command_get_list)                           |
+
 | 2070 | Y | [command_data_list_entry](#command_data_list_entry)             |
 | 2080 | Y | [command_get_list_entry](#command_get_list_entry)               |
 | 2081 | Y | [reply_list_string](#reply_list_string)                         |
@@ -557,8 +567,8 @@ Replies:
 * [reply_cant_accept_bucket](#reply_cant_accept_bucket) - if it cannot accept a bucket.
 
 ***
-## reply_cant_accept_bucket
-Indicates that the node cant accept the bucket.  Doesn't need to give a reason, but it could be because the node already has that bucket in some way, or it is currently in the process of transferring another bucket.
+### reply_accepting_bucket
+Indicates that the node is now accepting the transfer of that bucket.
 ```
 Code: 0x0111
 ```
@@ -566,8 +576,8 @@ Payload:
 * none
 
 ***
-### reply_accepting_bucket
-Indicates that the node is now accepting the transfer of that bucket.
+## reply_cant_accept_bucket
+Indicates that the node cant accept the bucket.  Doesn't need to give a reason, but it could be because the node already has that bucket in some way, or it is currently in the process of transferring another bucket.
 ```
 Code: 0x0112
 ```
@@ -622,7 +632,7 @@ Payload:
 * string; alternate data node, supplying the [Connection String](Connection-String) for that server (that was originally supplied by that server)
 Replies:
 * [reply_finalise_migration_ack](#reply_finalise_migration_ack)
-* [reply_reply_finalise_migration_failed](#reply_reply_finalise_migration_failed)
+* [reply_finalise_migration_failed](#reply_finalise_migration_failed)
 
 ***
 ### reply_finalise_migration_ack
@@ -634,7 +644,7 @@ Payload:
 * none
 
 ***
-### reply_reply_finalise_migration_failed
+### reply_finalise_migration_failed
 ```
 Code: 0x0132
 ```
@@ -941,29 +951,44 @@ Payload:
 * long; map hash
 * long; key hash
 Returns:
-* [reply_data_type](#reply_data_type); If data item exists.
-* [reply_type_fail](#reply_type_fail); if data item does not exist.
+* [reply_datatype_int](#reply_datatype_int); If data item exists and is an int.
+* [reply_datatype_string](#reply_datatype_string); If data item exists and is a string.
+* [reply_datatype_list](#reply_datatype_list); If data item exists and is a list.
+* [reply_type_notexist](#reply_type_notexist); if data item does not exist.
 
 ***
-### reply_data_type
-Returns the data type of the map/key specified.
-```
- 1 - Integer (64-bit)
- 2 - String (32-bit length) 
- 3 - List (of Strings)
-```
-
+### reply_datatype_int
+The datatype of the specified item is an integer (64-bit)
 ```
 Code: 0x2001
 ```
 Payload:
-* short int; type 
+* long; valuehash
 
-*** 
-### reply_type_fail
-If the key was not found.
+***
+### reply_datatype_string
+The datatype of the specified item is a string.
 ```
 Code: 0x2002
+```
+Payload:
+* long; valuehash
+
+***
+### reply_datatype_list
+The datatype of the specified item is a list.
+```
+Code: 0x2003
+```
+Payload:
+* integer; number of items in the list.
+* long; valuehash
+
+*** 
+### reply_type_notexist
+If the key was not found.
+```
+Code: 0x2004
 ```
 Payload:
 * none
@@ -979,7 +1004,8 @@ Payload:
 * long; key hash
 Replies:
 * [reply_data_int](#reply_data_int); return the integer data.
-* [reply_getint_fail](#reply_getint_fail); if that data doesnt exist or has been expired.
+* [reply_getint_wrongtype](#reply_getint_wrongtype); if that data exists, but not an integer.
+* [reply_getint_notexist](#reply_getint_notexist); if that data does not exist.
 
 ***
 ### reply_data_int
@@ -994,13 +1020,23 @@ Payload:
 * long; value
 
 ***
-### reply_getint_fail
-The data does not exist or has been expired.
+### reply_getint_wrongtype
+The data does exist, but is not an integer.
 ```
 Code: 0x2012
 ```
 Payload: 
 * none
+
+***
+### reply_getint_notexist
+The data does not exist or has been expired.
+```
+Code: 0x2013
+```
+Payload: 
+* none
+
 
 ***
 ### command_get_string
@@ -1013,7 +1049,8 @@ Payload:
 * long; key hash
 Replies:
 * [reply_data_string](#reply_data_string); return the string data.
-* [reply_getstr_fail](#reply_getstr_fail); if that data doesnt exist or has been expired.
+* [reply_getstr_wrongtype](#reply_getstr_wrongtype); if that data does exist but is not a string.
+* [reply_getstr_notexist](#reply_getstr_notexist); data does not exist.
 
 ***
 ### reply_data_string
@@ -1028,10 +1065,19 @@ Payload:
 * string; value
 
 ***
-### reply_getstr_fail
-The data does not exist or has expired.
+### reply_getstr_wrongtype
+The data exists, but is not a string.
 ```
 Code: 0x2022
+```
+Payload:
+* none
+
+***
+### reply_getstr_notexist
+The data does not exist or has expired.
+```
+Code: 0x2023
 ```
 Payload:
 * none
@@ -1058,7 +1104,8 @@ Payload:
 * integer; length (0 indicates; to the end of the string)
 Replies:
 * [reply_data_substring](#reply_data_substring); if the string exists, and within the specified bounds.
-* [reply_getsubstr_fail](#reply_getsubstr_fail); if the string exists.
+* [reply_getsubstr_wrongtype](#reply_getsubstr_wrongtype); if the string exists, but is the wrong type
+* [reply_getsubstr_notexist](#reply_getsubstr_notexist); if the string does not exist.
 
 ***
 ### reply_data_substring
@@ -1073,10 +1120,92 @@ Payload:
 * string; value
 
 ***
-### reply_getsubstr_fail
-The data does not exist or has expired.
+### reply_getsubstr_wrongtype
+The data exists but is the wrong type.
 ```
 Code: 0x2032
+```
+Payload:
+* none
+
+***
+### reply_getsubstr_notexist
+The data does not exist or has expired.
+```
+Code: 0x2033
+```
+Payload:
+* none
+
+***
+### command_get_string_length
+Return the length of the string, 
+```
+Code: 0x2040
+```
+Payload: 
+* long; map hash
+* long; key hash
+Returns:
+* [reply_data_string_length](#reply_data_string_length); if value is found, and of the correct type.
+* [reply_getstrlen_wrongtype](#reply_getstrlen_wrongtype); if value is not found; or value is not the correct type.
+* [reply_getstrlen_notexist](#reply_getstrlen_notexist); if value is not found; or value is not the correct type.
+
+***
+### reply_data_string_length
+The length of a requested string.
+```
+Code: 0x2041
+```
+Payload:
+* long; length
+
+***
+### reply_getstrlen_wrongtype
+The string exists but is not a string.
+```
+Code: 0x2042
+```
+Payload:
+* none
+
+***
+### reply_getstrlen_notexist
+The string does not exist in the cluster, or it is not a string.
+```
+Code: 0x2043
+```
+Payload:
+* none
+
+***
+### command_get_list_count
+Return the number of items in the list.
+```
+Code: 0x2050
+```
+Payload:
+* long; map hash
+* long: key hash
+
+Returns:
+* [reply_list_count](#reply_list_count)
+* [reply_listcount_wrongtype](#reply_listcount_wrongtype)
+* [reply_listcount_notexist](#reply_listcount_notexist)
+
+***
+### reply_list_count
+The count of items in a list.
+```
+Code: 0x2051
+```
+Payload:
+* Integer; count (32 bits)
+
+***
+### reply_listcount_wrongtype
+```
+Code: 0x2052
 ```
 Payload:
 * none
@@ -1092,63 +1221,14 @@ Payload:
 
 
 
-***
-### command_get_string_length
 
-Return the length of the string, 
 
-```
-Code: 0x2040
-```
 
-Payload: 
-* long; map hash
-* long; key hash
 
-Returns:
-* [reply_data_string_length](#reply_data_string_length); if value is found, and of the correct type.
-* [reply_fail](#reply_fail); if value is not found; or value is not the correct type.
 
-***
-### reply_data_string_length
 
-The length of a requested string.
 
-```
-Code: 0x2041
-```
 
-Payload:
-* long; length
-
-***
-### command_get_list_count
-
-Return the number of items in the list.
-
-```
-Code: 0x2050
-```
-
-Payload:
-* long; map hash
-* long: key hash
-
-Returns:
-* [reply_list_count](#reply_list_count); if the list exists, and is actually a list.
-* [reply_fail](#reply_fail); if the list does not exist, or is the wrong type.
-
-***
-### reply_list_count
-
-The count of items in a list.
-
-```
-Code: 0x2051
-```
-
-Payload:
-* Integer; count (32 bits)
 
 ***
 ### command_get_list
