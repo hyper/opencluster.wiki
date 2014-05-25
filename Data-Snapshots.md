@@ -99,10 +99,8 @@ The data from the cluster is stored into the files using a very simple protocol.
 | 10 | Integer          |
 | 11 | String           |
 | 12 | Delete Item      |
-| 20 | List Add Integer |
-| 21 | List Del Integer | 
-| 22 | List Add String  |
-| 23 | List Del String  |
+| 20 | List Add String  |
+| 21 | List Del String  |
 | 30 | KeyValue         |
 | 31 | Delete KeyValue  |
 
@@ -120,7 +118,8 @@ Notes:
 | Long | Map Hash | The map hash of the data.  0 for KeyValues. |
 | Long | Key Hash | |
 | Long | Value Hash | |
-| Long | Expires |
+| Long | Expires | |
+[ Integer | Position | Only applicable for List entries. |
 | Long | Value Length | |
 | ...  | Value (of size Length) | |
 
@@ -128,3 +127,7 @@ Notes:
 * The 'expires' field will be the time in seconds using unix time, so when the data is restored from snapshot, it will be able to ignore items which have expired.
 * The 'value hash' can be used to verfiy the integrity of the data in the file.
 * Some Item Types do not require all fields.  In those cases, the entry should be 0.  When reloading the snapshot, if it finds non-zero values in fields that should be zero, it will consider the snapshot file to be corrupt.
+* When replacing a list item, first delete the one in that position, and then insert a new one in that position.
+
+
+

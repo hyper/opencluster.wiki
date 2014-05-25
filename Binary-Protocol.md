@@ -134,17 +134,20 @@ field.  A reply will always have the originating Command in that field.
 | 2041 | Y | [reply_data_string_length](#reply_data_string_length)           |
 | 2042 | Y | [reply_getstrlen_wrongtype](#reply_getstrlen_wrongtype)         |
 | 2043 | Y | [reply_getstrlen_notexist](#reply_getstrlen_notexist)           |
-
 | 2050 | Y | [command_get_list_count](#command_get_list_count)               |
 | 2051 | Y | [reply_list_count](#reply_list_count)                           |
 | 2052 | Y | [reply_listcount_wrongtype](#reply_listcount_wrongtype)         |
 | 2053 | Y | [reply_listcount_notexist](#reply_listcount_notexist)           |
-
 | 2060 | Y | [command_get_list](#command_get_list)                           |
-
+| 2061 | Y | [reply_getlist_count](#reply_getlist_count)                     |
+| 2062 | Y | [reply_getlist_wrongtype](#reply_getlist_wrongtype)             |
+| 2063 | Y | [reply_getlist_notexist](#reply_getlist_notexist)               |
 | 2070 | Y | [command_data_list_entry](#command_data_list_entry)             |
+| 2071 | Y | [reply_listentry_ack](#reply_listentry_ack)                     |
+| 2072 | Y | [reply_listentry_stop](#reply_listentry_stop)                   |
 | 2080 | Y | [command_get_list_entry](#command_get_list_entry)               |
-| 2081 | Y | [reply_list_string](#reply_list_string)                         |
+| 2081 | Y | [reply_getlistentry_string](#reply_listentry_string)            |
+| 2082 | Y | [reply_getlistentry_fail](#reply_getlistentry_fail)             |
 | 2090 | Y | [command_get_list_byhash](#command_get_list_byhash)             |
 | 2200 | Y | [command_set_int](#command_set_int)                             |
 | 2210 | Y | [command_set_string](#command_set_string)                       |
@@ -390,6 +393,7 @@ Code: 0x0030
 ```
 Payload:
 * none
+
 Replies:
 * [reply_shutting_down_ack](#reply_shutting_down_ack); there is no failure condition that will mean anything.
 
@@ -416,6 +420,7 @@ Code: 0x0040
 ```
 Payload:
 * none
+
 Replies:
 * [reply_goodbye_ack](#reply_goodbye_ack); there is no failure condition that will mean anything.
 
@@ -494,6 +499,7 @@ Code: 0x0070
 ```
 Payload:
 * long; hash to look up
+
 Replies:
 * [reply_server_info](#reply_server_info); there should not be a fail condition, otherwise the cluster would be broken.
 
@@ -519,6 +525,7 @@ Payload:
 * long - mask
 * long - hash
 * integer - instance count (-1 = not hosted, 0 = primary, 1 or more = backup).
+
 Replies:
 * [reply_hashmask_ack](#reply_hashmask_ack)
 
@@ -538,6 +545,7 @@ Code: 0x0100
 ```
 Payload:
 * none
+
 Replies:
 * [reply_loadlevels](#reply_loadlevels)
 
@@ -630,6 +638,7 @@ Payload:
 * long; hash (bucket)
 * integer; level
 * string; alternate data node, supplying the [Connection String](Connection-String) for that server (that was originally supplied by that server)
+
 Replies:
 * [reply_finalise_migration_ack](#reply_finalise_migration_ack)
 * [reply_finalise_migration_failed](#reply_finalise_migration_failed)
@@ -660,6 +669,7 @@ Code: 0x0140
 Payload:
 * long; mask
 * long; hash (bucket)
+
 Replies:
 * [reply_promote_bucket_ack](#reply_promote_bucket_ack); if the bucket was promoted.
 * [reply_promote_bucket_fail](#reply_promote_bucket_fail); if the server no longer has the bucket.
@@ -800,6 +810,7 @@ Code: 0x1000
 Payload:
 * long; hash of the actual name of the lock.
 * long; timeout failsafe (in seconds).
+
 Returns:
 * [reply_lock_ack](#reply_lock_ack); if the lock was not already set by another request.
 * [reply_lock_fail](#reply_lock_fail); if the lock was previously set, then another cannot request the same one.
@@ -897,6 +908,7 @@ Payload:
 * long; lock hash
 * long; lock code
 * long; new failsafe timeout
+
 Replies:
 * [reply_locktouch_ack](#reply_locktouch_ack); if the lock is still valid, and timeout has been renewed.
 * [reply_locktouch_fail](#reply_locktouch_fail); if the lock has expired, or the lock code is invalid.
@@ -927,6 +939,7 @@ Code: 0x1040
 ```
 Payload:
 * long; lock hash
+
 Replies: 
 * [reply_lock_expired_ack](#reply_lock_expired_ack); 
 
@@ -950,6 +963,7 @@ Code: 0x2000
 Payload:
 * long; map hash
 * long; key hash
+
 Returns:
 * [reply_datatype_int](#reply_datatype_int); If data item exists and is an int.
 * [reply_datatype_string](#reply_datatype_string); If data item exists and is a string.
@@ -1002,6 +1016,7 @@ Code: 0x2010
 Payload:
 * long; map hash
 * long; key hash
+
 Replies:
 * [reply_data_int](#reply_data_int); return the integer data.
 * [reply_getint_wrongtype](#reply_getint_wrongtype); if that data exists, but not an integer.
@@ -1040,13 +1055,14 @@ Payload:
 
 ***
 ### command_get_string
-Get a string key/value pair.
+Get a string key/value pair.  Note, that this operation will return the entire string as one reply, even if the stored string is very large.  Getting a 2gb string from the cluster could result in significant performance problems for both server and client.  If you know the string is likely to be larger than... say 64kb, then it might be better to get it in parts using [command_get_string_substr](#command_get_string_substr).
 ```
 Code: 0x2020
 ```
 Payload:
 * long; map hash
 * long; key hash
+
 Replies:
 * [reply_data_string](#reply_data_string); return the string data.
 * [reply_getstr_wrongtype](#reply_getstr_wrongtype); if that data does exist but is not a string.
@@ -1084,7 +1100,6 @@ Payload:
 
 ***
 ### command_get_string_substr
-
 Get a portion of a string.  
 The Start position indicates the start of the string to return. 
 If the Length is given as 0, then it will return till the end of the string.   If the Length is non-zero, then it will return up to that length.  If the string is not long enough to return up to that length, it will fail.
@@ -1092,7 +1107,9 @@ If the Length is given as 0, then it will return till the end of the string.   I
 For example, if the value has a length of 20, and it is asked a Start of 5, and a length of 50, it will reply with a fail because the string was not long enough.
 If you are not sure how long the string is, you can get that information from [command_get_string_length](#command_get_string_length).  Alternatively, use 0 as a length, to return everything till the end.
 
-NOTE: This command will return a reply_data_string which will include a value hash.  This value hash cannot be used for Check and Set operations, it will fail.  Check and Set only works with full strings.
+If a stored string is very large, this command can be used to get it in peices.  It may be beneficial to use a [Cluster Lock](Cluster-Locks) to ensure that the item isnt changed while it is being obtained, or the Value Hash can be used to determine that the value has changed, and to abort and retry the get.  The method chosen should be determined based on your expected data patterns.
+
+This command will return a [reply_data_substring](#reply_data_substring) which will include a value hash.  This value hash is not the hash of the sub-string, but the valuehash of the entire string.  This can be used to determine that the contents of the string has changed between operations.
 
 ```
 Code: 0x2030
@@ -1101,7 +1118,8 @@ Payload:
 * long; map hash
 * long; key hash
 * integer; start position (0 being the first character)
-* integer; length (0 indicates; to the end of the string)
+* integer; length (0 indicates; to the end of the string)  
+
 Replies:
 * [reply_data_substring](#reply_data_substring); if the string exists, and within the specified bounds.
 * [reply_getsubstr_wrongtype](#reply_getsubstr_wrongtype); if the string exists, but is the wrong type
@@ -1109,14 +1127,14 @@ Replies:
 
 ***
 ### reply_data_substring
-The String (32-bit length) result from a key lookup
+The String (32-bit length) result from a key lookup.  The Value Hash is not calculated on this substr, but is the valuehash for the entire string.  This can be used to determine if the string changed between operations.
 ```
 Code: 0x2031
 ```
 Payload:
 * long; map hash
 * long; key hash
-* long: value hash
+* long: value hash of the entire string.
 * string; value
 
 ***
@@ -1146,6 +1164,7 @@ Code: 0x2040
 Payload: 
 * long; map hash
 * long; key hash
+
 Returns:
 * [reply_data_string_length](#reply_data_string_length); if value is found, and of the correct type.
 * [reply_getstrlen_wrongtype](#reply_getstrlen_wrongtype); if value is not found; or value is not the correct type.
@@ -1201,6 +1220,7 @@ Code: 0x2051
 ```
 Payload:
 * Integer; count (32 bits)
+* long; List Hash - Hash of all the values in the list.
 
 ***
 ### reply_listcount_wrongtype
@@ -1210,47 +1230,61 @@ Code: 0x2052
 Payload:
 * none
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+***
+### reply_listcount_notexist
+```
+Code: 0x2053
+```
+Payload:
+* none
 
 ***
 ### command_get_list
 
-This command will return an entire list.  It will reply with a [reply_list_count](#reply_list_count) if the list is found, and then it will send a number of [command_data_list](#command_data_list) commands, one for each entry in the list.
-
+This command will return an entire list.  It will reply with the number of items in the list, if the list is found, and then it will send a number of [command_data_list](#command_data_list) commands, one for each entry in the list.  The items send for command_data_list are essentially snapshotted at that moment, and will not include changes that occur during the sending of the entire list.  This can be considered an atomic operation.
 ```
 Code: 0x2060
 ```
-
 Payload:
 * long; map hash
 * long; key hash
 
-Replies:
-* [reply_list_count](#reply_list_count); if the list exists, and is actually a list.
-* [reply_fail](#reply_fail); if the list does not exist, or is the wrong type.
+Returns:
+* [reply_getlist_count](#reply_getlist_count); if the list exists, and is actually a list.
+* [reply_getlist_wrongtype](#reply_getlist_wrongtype)
+* [reply_getlist_notexist](#reply_getlist_notexist)
+
+***
+### reply_getlist_count
+```
+Code: 0x2061
+```
+Payload: 
+* integer; number of entries in the list.
+* long; ListHash
+
+***
+### reply_getlist_wrongtype
+```
+Code: 0x2062
+```
+Payload:
+* none
+
+***
+### reply_getlist_notexist
+```
+Code: 0x2063
+```
+Payload: 
+* none
+
+
 
 ***
 ### command_data_list_entry
 
-When a command_get_list is received, it will return with the number of items in the list, and then will send these command_data_list messages for each item in the list.
+When a [command_get_list](#command_get_list) is received, it will return with the number of items in the list, and then will send these command_data_list_entry messages for each item in the list.
 The server will probably implement some sort of adaptive throttling of the transmission of these messages. In other words it wont generally send them in a giant chunk.
 It should still be faster than requesting each item singularly, but items may arrive in bursts.
 
@@ -1266,14 +1300,30 @@ Payload:
 * String; value
 
 Replies:
-* [reply_ack](#reply_ack)
-* [reply_fail](#reply_fail); returned if the client no longer wants to receive the entries.  May not be possible to stop sending them.
+* [reply_listentry_ack](#reply_listentry_ack)
+* [reply_listentry_stop](#reply_listentry_stop); returned if the client no longer wants to receive the entries.  May not be possible to stop sending them.
+
+***
+### reply_listentry_ack
+```
+Code: 0x2071
+```
+Payload:
+* none
+
+***
+### reply_listentry_stop
+If the client returns this, then they are aborting the process and the server should attempt to stop sending more.  Although, because of buffering, it may not be possible to stop sending them.   Clients should not rely on this, as they should know beforehand if they really want it.  This capability is really only provided so that server-proxy operations have an ability to attempt to stop future commands when relaying a command on behalf of a client, if the client loses connection.
+
+```
+Code: 0x2072
+```
+Payload: 
+* none
 
 ***
 ### command_get_list_entry
-
 Request a particular entry from the list by position in the list.  Note that the list positions start at zero.
-
 ```
 Code: 0x2080
 ```
@@ -1284,11 +1334,11 @@ Payload:
 * Integer; position.
 
 Replies:
-* [reply_list_string](#reply_list_string); if value was found, is a list, and an entry exists at that position.
-* reply_fail; if the item was not able to be found for any reason.
+* [reply_getlistentry_string](#reply_listentry_string); if value was found, is a list, and an entry exists at that position.
+* [reply_getlistentry_fail](#reply_getlistentry_fail); if the item was not able to be found for any reason.
 
 ***
-### reply_list_string
+### reply_getlistentry_string
 
 The string that is returned from a list.
 
@@ -1298,8 +1348,18 @@ Code: 0x2081
 
 Payload:
 * long; value hash
+* long; list hash
 * integer; position
 * string; value
+
+***
+### reply_getlistentry_fail
+If there was no string at that position, or if there is no list at all, or if the valuehash is not a list.
+```
+Code: 0x2082
+```
+Payload: none
+
 
 *** 
 ### command_get_list_byhash
