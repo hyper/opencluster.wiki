@@ -1219,8 +1219,10 @@ Returns:
 ### response_tryelsewhere
 This reply is returned when the server is unable to respond with the data requested. 
 This can be because the server is leaving the cluster.
- 
-It contains the information of a different server to try.
+
+This is a special response code, and can be returned from ANY command, even though it is not specifically specified.  When a node receives this command, it should not bother to try making any additional commands to this server.  It can attempt to clean up things... such as releasing locks, etc, but that is not necessary.  The cluster will rebalance, and the locks will move to alternate servers in the cluster, if it is able to.
+
+It contains the information of a different server to try.  If the server string is empty, then it means this node is the last node in the cluster, and it is disconnecting, which means that all the data in the cluster, and all the meta state will probably be lost unless it is snapshotted or persisted at shutdown.
 
 ```
 Code: 0x0001
