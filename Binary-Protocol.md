@@ -1246,7 +1246,7 @@ Code: 0x0002
 ```
 
 Payload:
-* short int - command that was attempted.
+* none
 
 
 ***
