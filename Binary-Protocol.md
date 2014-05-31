@@ -121,33 +121,30 @@ When commands are given, the result code field in the header is zero.  When the 
 
 | Code | Response                                                                  |
 |------|---------------------------------------------------------------------------|
-|      | **Positive Responses**                                                    |
+| 0001 | [response_tryelsewhere](#response_tryelsewhere)                           |
+| 0002 | [response_unknown](#response_unknown)                                     |
+| 0003 | [response_fail](#response_fail)                                           |
+| 0004 | [response_notexist](#response_notexist)                                   |
+| 0005 | [response_wrongtype](#response_wrongtype)                                 |
+| 0006 | [response_toolarge](#response_toolarge)                                   |
 | 0010 | [response_ack](#response_ack)                                             |
-| 0020 | [response_connect_info](#response_connect_info)                           |
-| 0030 | [response_server_info](#response_server_info)                             |
-| 0040 | [response_loadlevels](#response_loadlevels)                               |
-| 0050 | [response_command_control](#response_command_control)                     |
-| 0060 | [response_lock](#response_lock)                                           |
-| 0101 | [response_datatype_int](#response_datatype_int)                           |
-| 0102 | [response_datatype_string](#response_datatype_string)                     |
-| 0103 | [response_datatype_list](#response_datatype_list)                         |
-| 0110 | [response_data_int](#response_data_int)                                   |
-| 0120 | [response_data_string](#response_data_string)                             |
-| 0130 | [response_data_string_length](#response_data_string_length)               |
-| 0140 | [response_list_count](#response_list_count)                               |
-| 0150 | [response_list_string](#response_list_string)                             |
-| 0160 | [response_list_position](#response_list_position)                         |
-| 0170 | [response_keyvalue_hash](#response_keyvalue_hash)                         |
-| 0180 | [response_keyvalue](#response_keyvalue)                                   |
-| 0190 | [response_keyvalue_int](#response_keyvalue_int)                           |
-|      | **Negative Responses**                                                    |
-| 1001 | [response_tryelsewhere](#response_tryelsewhere)                           |
-| 1002 | [response_unknown](#response_unknown)                                     |
-| 1010 | [response_fail](#response_fail)                                           |
-| 1020 | [response_notexist](#response_notexist)                                   |
-| 1030 | [response_wrongtype](#response_wrongtype)                                 |
-| 1040 | [response_toolarge](#response_toolarge)                                   |
-
+| 0011 | [response_connect_info](#response_connect_info)                           |
+| 0012 | [response_server_info](#response_server_info)                             |
+| 0013 | [response_loadlevels](#response_loadlevels)                               |
+| 0014 | [response_command_control](#response_command_control)                     |
+| 0015 | [response_lock](#response_lock)                                           |
+| 0016 | [response_datatype_int](#response_datatype_int)                           |
+| 0017 | [response_datatype_string](#response_datatype_string)                     |
+| 0018 | [response_datatype_list](#response_datatype_list)                         |
+| 0019 | [response_data_int](#response_data_int)                                   |
+| 001A | [response_data_string](#response_data_string)                             |
+| 001B | [response_data_string_length](#response_data_string_length)               |
+| 001C | [response_list_count](#response_list_count)                               |
+| 001D | [response_list_string](#response_list_string)                             |
+| 001E | [response_list_position](#response_list_position)                         |
+| 001F | [response_keyvalue_hash](#response_keyvalue_hash)                         |
+| 0020 | [response_keyvalue](#response_keyvalue)                                   |
+| 0021 | [response_keyvalue_int](#response_keyvalue_int)                           |
 
 
 # DATA PRIMITIVES
@@ -1218,7 +1215,78 @@ Returns:
 
 # Replies
 
-## Positive Responses
+***
+### response_tryelsewhere
+This reply is returned when the server is unable to respond with the data requested. 
+This can be because the server is leaving the cluster.
+ 
+It contains the information of a different server to try.
+
+```
+Code: 0x0001
+```
+
+Payload:
+* string - server to use
+
+***
+### response_unknown 
+This reply is returned when the command was not known on the server.  If the 
+client is using a newer protocol that has newer commands, and it sends one to a 
+server that doesn't understand it, the server will send this reply.  The client 
+library will need to be smart enough to handle these capabilities correctly.
+
+This is only to be used as a reply.  There should be no such thing as a 'reply' 
+that is not known.
+
+```
+Code: 0x0002
+```
+
+Payload:
+* short int - command that was attempted.
+
+
+***
+### response_fail
+General fail.
+```
+Code: 0x0003
+```
+Payload:
+* none
+
+*** 
+### response_notexist
+If the key was not found.
+```
+Code: 0x0004
+```
+Payload:
+* none
+
+
+*** 
+### response_wrongtype
+If the key was found, but was not the type that was requested.
+```
+Code: 0x0005
+```
+Payload:
+* none
+
+***
+### response_toolarge
+Returned when the stored string is larger than the limit specified.  It returns the actual length of the string.
+```
+Code: 0x0006
+```
+Payload:
+* long; value hash - used to determine if the value was changed in between operations.
+* integer: string length
+
+
+
 
 ***
 ### response_ack
@@ -1239,7 +1307,7 @@ This reply includes a connection string, this is because the connecting server m
 After this reply is sent, the server will then begin sending [command_hashmask](#command_hashmask) messages to indicate which buckets this server is controlling.  The connecting server can then use that information to know which gaps it has in its server list, and specifically ask for the server details of a bucket it is missing with [command_request_serverinfo](#command_request_serverinfo).  It would keep doing that until it has a complete list covering all the hashmasks.
 
 ```
-Code: 0x0020
+Code: 0x0011
 ```
 Payload:
 * string; [Connection String](Connection-String)
@@ -1248,7 +1316,7 @@ Payload:
 ### response_server_info
 The information about the primary and secondary servers that handle the requested hashmask.
 ```
-Code: 0x0030
+Code: 0x0012
 ```
 Payload:
 * long; mask
@@ -1261,7 +1329,7 @@ Payload:
 ### response_loadlevels
 Reply with the nodes current load levels.  This is used to determine if the data in the cluster needs to be balanced.
 ```
-Code: 0x0040
+Code: 0x0013
 ```
 Payload:
 * integer; number of primary buckets
@@ -1273,7 +1341,7 @@ Payload:
 ### response_command_control
 JSON reply from the command control request.
 ```
-Code: 0x0050
+Code: 0x0014
 ```
 
 Payload: 
@@ -1285,7 +1353,7 @@ Payload:
 ### response_lock
 When a lock is requested, if successful, it returns a lock code.  This lock code is required to unlock that lock.
 ```
-Code: 0x0060
+Code: 0x0015
 ```
 Payload:
 * long; lockcode - the code that will be required to unlock the lock.
@@ -1296,7 +1364,7 @@ Payload:
 ### response_datatype_int
 The datatype of the specified item is an integer (64-bit)
 ```
-Code: 0x0101
+Code: 0x0016
 ```
 Payload:
 * long; valuehash
@@ -1305,7 +1373,7 @@ Payload:
 ### response_datatype_string
 The datatype of the specified item is a string.
 ```
-Code: 0x0102
+Code: 0x0017
 ```
 Payload:
 * long; valuehash
@@ -1314,7 +1382,7 @@ Payload:
 ### response_datatype_list
 The datatype of the specified item is a list.
 ```
-Code: 0x0103
+Code: 0x0018
 ```
 Payload:
 * integer; number of items in the list.
@@ -1324,7 +1392,7 @@ Payload:
 ### response_data_int
 The integer (64-bit) result from a key lookup
 ```
-Code: 0x0110
+Code: 0x0019
 ```
 Payload:
 * long; map hash
@@ -1337,7 +1405,7 @@ Payload:
 ### response_data_string
 The String (32-bit length) result from a key lookup
 ```
-Code: 0x0120
+Code: 0x001A
 ```
 Payload:
 * long; map hash
@@ -1349,7 +1417,7 @@ Payload:
 ### response_data_string_length
 The length of a requested string.
 ```
-Code: 0x0130
+Code: 0x001B
 ```
 Payload:
 * long; length
@@ -1358,7 +1426,7 @@ Payload:
 ### response_list_count
 The count of items in a list.  The List Hash can be determined if the list has changed.  
 ```
-Code: 0x0140
+Code: 0x001C
 ```
 Payload:
 * Integer; count (32 bits)
@@ -1368,7 +1436,7 @@ Payload:
 ### response_list_string
 The string that is returned from a list.  Also includes the position.
 ```
-Code: 0x0150
+Code: 0x001D
 ```
 Payload:
 * long; value hash
@@ -1382,7 +1450,7 @@ Payload:
 When an item is added to a list, it will end up in a particular position in that list.  This reply will acknowledge the entry and indicate which position the entry is in (in the list)
 
 ```
-Code: 0x0160
+Code: 0x001E
 ```
 
 Payload:
@@ -1393,7 +1461,7 @@ Payload:
 ### response_keyvalue_hash
 When a keyvalue is stored, the calculated hash is returned.
 ```
-Code: 0x0170
+Code: 0x001F
 ```
 
 Payload:
@@ -1403,7 +1471,7 @@ Payload:
 ### response_keyvalue
 Returns the stored string associated with a particular keyvalue hash.
 ```
-Code: 0x0180
+Code: 0x0020
 ```
 Payload:
 * string; keyvalue
@@ -1412,81 +1480,8 @@ Payload:
 ### response_keyvalue_int
 Returns the stored integer associated with a particular keyvalue hash.
 ```
-Code: 0x0190
+Code: 0x0021
 ```
 Payload:
 * long; keyvalue
-
-
-## Negative Responses
-
-***
-### response_tryelsewhere
-This reply is returned when the server is unable to respond with the data requested. 
-This can be because the server is leaving the cluster.
- 
-It contains the information of a different server to try.
-
-```
-Code: 0x1001
-```
-
-Payload:
-* string - server to use
-
-***
-### response_unknown 
-This reply is returned when the command was not known on the server.  If the 
-client is using a newer protocol that has newer commands, and it sends one to a 
-server that doesn't understand it, the server will send this reply.  The client 
-library will need to be smart enough to handle these capabilities correctly.
-
-This is only to be used as a reply.  There should be no such thing as a 'reply' 
-that is not known.
-
-```
-Code: 0x1002
-```
-
-Payload:
-* short int - command that was attempted.
-
-
-***
-### response_fail
-General fail.
-```
-Code: 0x1010
-```
-Payload:
-* none
-
-*** 
-### response_notexist
-If the key was not found.
-```
-Code: 0x1020
-```
-Payload:
-* none
-
-
-*** 
-### response_wrongtype
-If the key was found, but was not the type that was requested.
-```
-Code: 0x1030
-```
-Payload:
-* none
-
-***
-### response_toolarge
-Returned when the stored string is larger than the limit specified.  It returns the actual length of the string.
-```
-Code: 0x1040
-```
-Payload:
-* long; value hash - used to determine if the value was changed in between operations.
-* integer: string length
 
