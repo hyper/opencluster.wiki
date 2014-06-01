@@ -127,7 +127,7 @@ When commands are given, the result code field in the header is zero.  When the 
 | 0004 | [response_notexist](#response_notexist)                                   |
 | 0005 | [response_wrongtype](#response_wrongtype)                                 |
 | 0006 | [response_toolarge](#response_toolarge)                                   |
-| 0010 | [response_ack](#response_ack)                                             |
+| 0010 | [response_ok](#response_ok)                                               |
 | 0011 | [response_connect_info](#response_connect_info)                           |
 | 0012 | [response_server_info](#response_server_info)                             |
 | 0013 | [response_loadlevels](#response_loadlevels)                               |
@@ -245,7 +245,7 @@ Payload:
 * string - [client authentication block](Client-Authentication)
 
 Replies:
-* [response_ack](#response_ack); on success.
+* [response_ok](#response_ok); on success.
 * [response_fail](#response_fail); if the authentication was incompatible.
 
 ***
@@ -269,7 +269,7 @@ Payload:
 * short int - command
 
 Replies:
-* [response_ack](#response_ack); if the command is accepted.
+* [response_ok](#response_ok); if the command is accepted.
 * [response_fail](#response_fail); if the command is not known.
 
 
@@ -286,7 +286,7 @@ Payload:
 * none
 
 Replies:
-* [response_ack](#response_ack); there is no failure condition that will mean anything.
+* [response_ok](#response_ok); there is no failure condition that will mean anything.
 
 ***
 ### command_goodbye
@@ -306,7 +306,7 @@ Payload:
 * none
 
 Replies:
-* [response_ack](#response_ack); there is no failure condition that will mean anything.
+* [response_ok](#response_ok); there is no failure condition that will mean anything.
 
 ***
 ### command_ping
@@ -318,7 +318,7 @@ Payload:
 * none
 
 Replies:
-* [response_ack](#response_ack); there is no failure condition that will mean anything.
+* [response_ok](#response_ok); there is no failure condition that will mean anything.
 
 ***
 ### command_server_hello
@@ -361,7 +361,7 @@ Payload:
 * integer - instance count (-1 = not hosted, 0 = primary, 1 or more = backup).
 
 Replies:
-* [response_ack](#response_ack)
+* [response_ok](#response_ok)
 
 
 ***
@@ -388,7 +388,7 @@ Payload:
 * long; hash (bucket)
 
 Replies:
-* [response_ack](#response_ack) - if it can accept a bucket
+* [response_ok](#response_ok) - if it can accept a bucket
 * [response_fail](#response_fail) - if it cannot accept a bucket.
 
 
@@ -409,7 +409,7 @@ Payload:
 * integer; level
 
 Replies:
-* [response_ack](#response_ack)
+* [response_ok](#response_ok)
 * [response_fail](#response_fail)
 
 
@@ -426,7 +426,7 @@ Payload:
 * string; alternate data node, supplying the [Connection String](Connection-String) for that server (that was originally supplied by that server)
 
 Replies:
-* [response_ack](#response_ack)
+* [response_ok](#response_ok)
 * [response_fail](#response_fail)
 
 
@@ -441,7 +441,7 @@ Payload:
 * long; hash (bucket)
 
 Replies:
-* [response_ack](#response_ack); if the bucket was promoted.
+* [response_ok](#response_ok); if the bucket was promoted.
 * [response_fail](#response_fail); if the server no longer has the bucket.
 
 
@@ -457,7 +457,7 @@ Payload:
 * long; hash (bucket)
 
 Replies:
-* [response_ack](#response_ack); if the server had the bucket and has removed it.
+* [response_ok](#response_ok); if the server had the bucket and has removed it.
 * [response_fail](#response_fail); if the server no longer has the bucket.
 
 
@@ -499,7 +499,7 @@ Payload:
 * long - phase
 
 Replies:
-* [response_ack](#response_ack);
+* [response_ok](#response_ok);
 * [response_fail](#response_fail); if the server is going offline for any reason, which it shouldn't be during a snapshot process.  If any node returns this, the snapshot process should really abort.
 
 
@@ -551,7 +551,7 @@ Payload:
 * long; lockcode
 
 Returns:
-* [response_ack](#response_ack); if the lock was successfully released.
+* [response_ok](#response_ok); if the lock was successfully released.
 * [response_fail](#response_fail); if the lockcode was invalid.
 
 ***
@@ -566,7 +566,7 @@ Payload:
 * long; new failsafe timeout
 
 Replies:
-* [response_ack](#response_ack); if the lock is still valid, and timeout has been renewed.
+* [response_ok](#response_ok); if the lock is still valid, and timeout has been renewed.
 * [response_fail](#response_fail); if the lock has expired, or the lock code is invalid.
 
 
@@ -580,7 +580,7 @@ Payload:
 * long; lock hash
 
 Replies: 
-* [response_ack](#response_ack); 
+* [response_ok](#response_ok); 
 
 
 ***
@@ -736,7 +736,7 @@ Payload:
 * String; value
 
 Replies:
-* [response_ack](#response_ack)
+* [response_ok](#response_ok)
 * [response_fail](#response_fail); returned if the client no longer wants to receive the entries.  May not be possible to stop sending them.
 
 ***
@@ -794,7 +794,7 @@ Payload:
 * long; value (to be stored).
 
 Replies:
-* [response_ack](#response_ack); there is no reason why this would fail.
+* [response_ok](#response_ok); there is no reason why this would fail.
 
 ***
 ### command_set_string
@@ -812,7 +812,7 @@ Payload:
 * string; value (to be stored).
 
 Replies:
-* [response_ack](#response_ack); there is no reason why this would fail.
+* [response_ok](#response_ok); there is no reason why this would fail.
 
 ***
 ### command_list_add
@@ -850,7 +850,7 @@ Payload:
 * integer; Position
 
 Returns:
-* [response_ack](#response_ack); if successful
+* [response_ok](#response_ok); if successful
 * [response_wrongtype](#response_wrongtype); it was not a list.
 * [response_notexist](#response_notexist); if the item was not able to be found 
 
@@ -867,7 +867,7 @@ Payload:
 * long; value hash
 
 Returns:
-* [response_ack](#response_ack); if successful
+* [response_ok](#response_ok); if successful
 * [response_wrongtype](#response_wrongtype); it was not a list.
 * [response_notexist](#response_notexist); if the item was not able to be found 
 
@@ -891,7 +891,7 @@ Payload:
 * long; key hash
 
 Returns:
-* [response_ack](#response_ack); if successful
+* [response_ok](#response_ok); if successful
 * [response_notexist](#response_notexist); if the item was not able to be found 
 
 ***
@@ -958,7 +958,7 @@ Payload:
 * long; hash
 
 Returns:
-* [response_ack](#response_ack); if the keyvalue was in the system and has been deleted.
+* [response_ok](#response_ok); if the keyvalue was in the system and has been deleted.
 * [response_fail](#response_fail); if the keyvalue was not in the system.
 
 ***
@@ -1021,7 +1021,7 @@ Payload:
 * long; value (to be stored).
 
 Replies:
-* [response_ack](#response_ack); if this node is accepting data for this bucket.
+* [response_ok](#response_ok); if this node is accepting data for this bucket.
 * [response_fail](#response_fail); if unable to store the data for some reason.
 
 ***
@@ -1040,7 +1040,7 @@ Payload:
 * string; value (to be stored).
 
 Replies:
-* [response_ack](#response_ack); if this node is accepting data for this bucket.
+* [response_ok](#response_ok); if this node is accepting data for this bucket.
 * [response_fail](#response_fail); if unable to store the data for some reason.
 
 ***
@@ -1062,7 +1062,7 @@ Payload:
 * string; value (to be stored).
 
 Replies:
-* [response_ack](#response_ack); if this node is accepting data for this bucket.
+* [response_ok](#response_ok); if this node is accepting data for this bucket.
 * [response_fail](#response_fail); if unable to store the data for some reason.
 
 ***
@@ -1084,7 +1084,7 @@ Payload:
 * string; value (to be stored).
 
 Replies:
-* [response_ack](#response_ack); if this node is accepting data for this bucket.
+* [response_ok](#response_ok); if this node is accepting data for this bucket.
 * [response_fail](#response_fail); if unable to store the data for some reason.
 
 ***
@@ -1102,7 +1102,7 @@ Payload:
 * integer; position (absolute)
 
 Replies:
-* [response_ack](#response_ack); if this node is accepting data for this bucket.
+* [response_ok](#response_ok); if this node is accepting data for this bucket.
 * [response_fail](#response_fail); if unable to store the data for some reason.
 
 ***
@@ -1119,7 +1119,7 @@ Payload:
 * long; key hash
 
 Returns:
-* [response_ack](#response_ack); if this node is accepting data for this bucket.
+* [response_ok](#response_ok); if this node is accepting data for this bucket.
 * [response_fail](#response_fail); if unable to process for any reason.
 
 ***
@@ -1136,7 +1136,7 @@ Payload:
 * string; keyvalue
 
 Returns:
-* [response_ack](#response_ack); if this node is accepting data for this bucket.
+* [response_ok](#response_ok); if this node is accepting data for this bucket.
 * [response_fail](#response_fail); if unable to process for any reason.
 
 *** 
@@ -1153,7 +1153,7 @@ Payload:
 * long; value
 
 Returns:
-* [response_ack](#response_ack); if this node is accepting data for this bucket.
+* [response_ok](#response_ok); if this node is accepting data for this bucket.
 * [response_fail](#response_fail); if unable to process for any reason.
 
 ***
@@ -1169,7 +1169,7 @@ Payload:
 * long; hash
 
 Returns:
-* [response_ack](#response_ack); if this node is accepting data for this bucket.
+* [response_ok](#response_ok); if this node is accepting data for this bucket.
 * [response_fail](#response_fail); if unable to process for any reason.
 
 ***
@@ -1186,7 +1186,7 @@ Payload:
 * long; code
 
 Returns:
-* [response_ack](#response_ack); if this node is accepting data for this bucket.
+* [response_ok](#response_ok); if this node is accepting data for this bucket.
 * [response_fail](#response_fail); if unable to process for any reason.
 
 ***
@@ -1202,7 +1202,7 @@ Payload:
 * long; hash
 
 Returns:
-* [response_ack](#response_ack); if this node is accepting data for this bucket.
+* [response_ok](#response_ok); if this node is accepting data for this bucket.
 * [response_fail](#response_fail); if unable to process for any reason.
 
 
@@ -1291,7 +1291,7 @@ Payload:
 
 
 ***
-### response_ack
+### response_ok
 General acknowlege response.
 ```
 Code: 0x0010
