@@ -69,6 +69,13 @@ Note: client developers only need to care about the commands marked with 'Y' in 
 | 1020 | Y | [command_unlock](#command_unlock)                               |
 | 1030 | Y | [command_lock_touch](#command_lock_touch)                       |
 | 1040 | Y | [command_lock_expired](#command_lock_expired)                   |
+|      |   | **Subscription Events**                                         |
+| 1100 | Y | [command_subscribe](#command_subscribe)                         |
+| 1110 | Y | [command_unsubscribe](#command_unsubscribe)                     |
+| 1200 | Y | [command_event_added](#command_event_added)                     |
+| 1210 | Y | command_event_deleted                                           |
+| 1220 | Y | command_event_modified                                          |
+| 1230 | Y | command_event_expired                                           |
 |      |   | **Data Operations**                                             |
 | 2000 | Y | [command_get_type](#command_get_type)                           |
 | 2010 | Y | [command_get_int](#command_get_int)                             |
@@ -80,10 +87,10 @@ Note: client developers only need to care about the commands marked with 'Y' in 
 | 2070 | Y | [command_data_list_entry](#command_data_list_entry)             |
 | 2080 | Y | [command_get_list_entry](#command_get_list_entry)               |
 | 2090 | Y | [command_get_list_byhash](#command_get_list_byhash)             |
-| 20A0 | Y | command_get_list_substr
+| 20A0 | Y | command_get_list_substr                                         |
 | 2200 | Y | [command_set_int](#command_set_int)                             |
 | 2210 | Y | [command_set_string](#command_set_string)                       |
-| 2220 | Y | command_set_substr
+| 2220 | Y | command_set_substr                                              |
 | 2300 | Y | [command_list_add](#command_list_add)                           |
 | 2310 | Y | [command_list_remove](#command_list_remove)                     |
 | 2320 | Y | [command_list_remove_byhash](#command_list_remove_byhash)       |
@@ -581,6 +588,107 @@ Payload:
 
 Replies: 
 * [response_ok](#response_ok); 
+
+***
+### command_subscribe
+Subscribe to be notified of activity on a keyhash.   The subscription is only valid while the client maintains a connection to the server.   If the client is using direct connections to each node, when the items move to different server nodes (client receives updated hashmasks), then the client could subscribe for the item on the other server node.   Events will still be relayed however.
+
+If the item being subscribed to does not exist (or has expired), the subscription still succeeds and the client will be notified when a new item is added.
+
+When activity happens on the specified key, it will send one of the following commands to the client.
+* [command_event_deleted](#command_event_deleted)
+* [command_event_modified](#command_event_modified)
+* [command_event_expired](#command_event_expired)
+
+```
+Code: 0x1100
+```
+Payload:
+* long; maphash
+* long; keyhash
+
+Replies:
+* [response_ok](#response_ok);
+
+
+***
+### command_unsubscribe
+Remove the subscription.
+```
+Code: 0x1110
+```
+Payload:
+* long; maphash
+* long; keyhash
+
+Replies:
+* [response_ok](#response_ok);
+
+***
+### command_event_added
+When a new item of the specified hash is added to the cluster, this message is sent to the client that subscribed to it. 
+
+NOTE: That this command will be sent when an item of any type is added.  Including the first entry in a list.  Additional additions to the list will trigger the 'modified' command.
+
+```
+Code: 0x1200
+```
+
+Payload:
+* long; maphash
+* long; keyhash
+
+Replies:
+* [response_ok](#response_ok);
+
+***
+### command_event_deleted
+
+When a singular item is deleted, or when the last item in a list is removed, this command is sent to the client that initiated the subscription.
+
+```
+Code: 0x1210
+```
+
+Payload:
+* long; maphash
+* long; keyhash
+
+Replies:
+* [response_ok](#response_ok);
+
+
+***
+### command_event_modified
+
+When a singular item is is modified or activity occurs on a list, this command is sent to the client that initiated the subscription.
+
+```
+Code: 0x1220
+```
+
+Payload:
+* long; maphash
+* long; keyhash
+
+Replies:
+* [response_ok](#response_ok);
+
+
+***
+### command_event_expired
+When an item expires, this command is sent to the client that subscribed to it
+
+```
+Code: 0x1230
+```
+
+Payload:
+* long; maphash
+* long; keyhash
+
+Replies:
+* [response_ok](#response_ok);
 
 
 ***
