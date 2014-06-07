@@ -28,6 +28,4 @@ node for the data, but is happy leaving all the events on a single server.   Als
 not care what the actual data is, but knowing that it changed is enough to trigger some broader 
 action.
 
-### Why don't we send the data with the event?
-
-Doing so would promote a bad practice that does not follow the philosophy of the cluster, which is performance at all costs.    
+    
