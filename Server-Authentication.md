@@ -2,6 +2,9 @@ When servers need to connect and communicate with each other, they must provide 
 
 When a server node connects to another node, it uses the [command_serverhello](Binary-Protocol#command_serverhello) command and provides a global [Connection String](Connection-String) which is a JSON structure, and an [Authentication Block](Authentication-Block), which is also a JSON structure.
 
+
+
+
 ### Questions
 
 * **Should we allow clusters to be setup with no authentication?**
