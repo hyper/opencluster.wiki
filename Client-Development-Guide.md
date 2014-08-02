@@ -1,4 +1,3 @@
-
 This document will list some guidelines on producing a client to communicate with the opencluster nodes.
 
 The client library can many different types of implementations using the available building blocks that the cluster provides.
@@ -15,7 +14,10 @@ Generally, the client would follow the following pattern:
 | FROM CLIENT | DETAILS | FROM SERVER |
 |-------------|---------|-------------|
 | [command_hello](Binary-Protocol#command_hello)                     | client sends 'hello' after connecting on the tcp port |  |
-|                                                                    | server responds with an acknowlegement                | [reply_ack](Binary-Protocol#reply_ack) |
+|                                                                    | server responds with an acknowledgement                | [reply_ack](Binary-Protocol#reply_ack) |
+
+### Authentication
+
 | [command_request_servers](Binary-Protocol#command_request_servers) | client asks for a list of other servers in the cluster that it can connect to | |
 |                                                                    | server responds with an acknowlegement | reply_ack |
 | | server sends server info for node #1 | [command_server_info](Binary-Protocol#command_server_info) |
