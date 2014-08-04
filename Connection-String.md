@@ -7,8 +7,9 @@ An example Connect Info string might be something like:
 
 ```
 {
-  "IP":"10.1.2.40",
-  "Port":"3388"
+  "name":"node-1",
+  "ip":"10.1.2.40",
+  "port":"3388"
 }
 ```
 
@@ -16,19 +17,19 @@ Which can be even more complicated.
 
 ```
 {
-  "Ranges" : [
+  "ranges" : [
     { 
-      "Range":"10.1.1.0/24",
-      "Connect": {
-        "IP":"10.1.1.45",
-        "Port":3388
+      "range":"10.1.1.0/24",
+      "connect": {
+        "ip":"10.1.1.45",
+        "port":3388
       }
     },
     {
-      "Range":"*",
-      "Connect": {
-        "IP":"clusterhost",
-        "Port":3388
+      "range":"*",
+      "connect": {
+        "ip":"clusterhost",
+        "port":3388
       }
     }
   ]

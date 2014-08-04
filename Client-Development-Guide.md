@@ -18,6 +18,8 @@ Generally, the client would follow the following pattern:
 
 ### Authentication
 
+| FROM CLIENT | DETAILS | FROM SERVER |
+|-------------|---------|-------------|
 | [command_request_servers](Binary-Protocol#command_request_servers) | client asks for a list of other servers in the cluster that it can connect to | |
 |                                                                    | server responds with an acknowlegement | reply_ack |
 | | server sends server info for node #1 | [command_server_info](Binary-Protocol#command_server_info) |
