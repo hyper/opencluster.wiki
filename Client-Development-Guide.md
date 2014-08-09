@@ -2,21 +2,22 @@ This document will list some guidelines on producing a client to communicate wit
 
 The client library can many different types of implementations using the available building blocks that the cluster provides.
 
-### Connecting
+### Connecting and Authentication
+
+If a server requires authentication, it needs to be included in the 'Hello' command.  
+
+Generally, the client would follow the following pattern:
+
+1. Client sends [command_hello](Binary-Protocol#command_hello) which includes the client authentication block.  If no authentication is required, an empty auth block will be ok.
+2. Server responds with 
+    * a [reply_ack](Binary-Protocol#reply_ack) if the authentication is successful.
+    * a [reply_fail](Binary-Protocol#reply_fail) if the authentication is not.
+
+### Getting list of Servers in the cluster.
 
 The client library can connect to a single node, and direct all communcations to it, or it can connect to all nodes and communicate to the one that it knows holds the data it is concerned about. 
 
 Whether or not the client opts to communicate through a limited set of nodes, or all nodes, the general process is the same.
-
-Generally, the client would follow the following pattern:
-
-
-| FROM CLIENT | DETAILS | FROM SERVER |
-|-------------|---------|-------------|
-| [command_hello](Binary-Protocol#command_hello)                     | client sends 'hello' after connecting on the tcp port |  |
-|                                                                    | server responds with an acknowledgement                | [reply_ack](Binary-Protocol#reply_ack) |
-
-### Authentication
 
 | FROM CLIENT | DETAILS | FROM SERVER |
 |-------------|---------|-------------|
