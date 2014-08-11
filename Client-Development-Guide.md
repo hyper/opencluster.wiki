@@ -10,7 +10,7 @@ Generally, the client would follow the following pattern:
 
 1. Client sends [command_hello](Binary-Protocol#command_hello) which includes the client authentication block.  If no authentication is required, an empty auth block will be ok.
 2. Server responds with 
-    * a [reply_ack](Binary-Protocol#reply_ack) if the authentication is successful.
+    * a [reply_ok](Binary-Protocol#reply_ok) if the authentication is successful.
     * a [reply_fail](Binary-Protocol#reply_fail) if the authentication is not.
 
 ### Getting list of Servers in the cluster.
