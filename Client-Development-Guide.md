@@ -15,21 +15,21 @@ Generally, the client would follow the following pattern:
 
 ### Getting list of Servers in the cluster.
 
-The client library can connect to a single node, and direct all communcations to it, or it can connect to all nodes and communicate to the one that it knows holds the data it is concerned about. 
+The client library can connect to a single node, and direct all communcations to it, or the client can connect to all nodes and communicate to the one that it knows holds the data it is concerned about. 
+
+Alternatively, the client may want a list of servers to connect to if its current connection fails.
 
 Whether or not the client opts to communicate through a limited set of nodes, or all nodes, the general process is the same.
 
-| FROM CLIENT | DETAILS | FROM SERVER |
-|-------------|---------|-------------|
-| [command_request_servers](Binary-Protocol#command_request_servers) | client asks for a list of other servers in the cluster that it can connect to | |
-|                                                                    | server responds with an acknowlegement | reply_ack |
-| | server sends server info for node #1 | [command_server_info](Binary-Protocol#command_server_info) |
-| reply_ack | client responds with an acknowlegement | |
-| | server sends server info for node #3 | command_server_info |
-| reply_ack | client responds with an acknowlegement | |
-| | server sends server info for node #4 | command_server_info |
-| reply_ack | client responds with an acknowlegement | |
+1. Client sends [command_request_serverinfo](Binary-Protocol#command_request_serverinfo) for a key... typically a key of 0 first.
+2. Server responds with [response_server_info](Binary-Protocol#response_server_info) which includes the current mask, and the primary and backup nodes for that key.
+3. The client can then build a hashmask list for all buckets and request server info for each one, if it wants a complete server picture.
 
+#### How does the client know when a new server joins the cluster?
+
+The client would maintain a map of hashmasks to keep track of which server controls which data (based on buckets).
+The client would be informed indirectly via [command_hashmask](Binary-Protocol#command_hashmask)
+When a new server joins the cluster, the buckets will start migrating to that new server, and the client would start getting notifications that buckets are moving from particular servers.  The client should then see holes in its map of hashmasks.  It will then need to make a request to one of the servers (preferably the one that previously held the hashmask), asking what the server is that controls that bucket.   The client should then receive connect information.   When it connects to that server, it should start getting notifications of new buckets that server is receiving.  Otherwise, the client can make additional requests to fill holes in its hashmask mapping.
 
 
 ### Storing data in the cluster.
@@ -52,8 +52,4 @@ Internally, the Map and Key is actually represented by a hash, rather than the a
 A client has the option of connecting to one server and sending all data requests to that single server, which will route the request to the appropriate server that has the data.
 Alternatively, the client can connect to all the servers directly and make the request directly to the server that it knows holds the data.  This method can be used in situations where absolute minimal latency is required.
 
-#### How does the client know when a new server joins the cluster?
-
-The client would maintain a map of hashmasks to keep track of which server controls which data (based on buckets).
-When a new server joins the cluster, the buckets will start migrating to that new server, and the client would start getting notifications that buckets are moving from particular servers.  The client should then see holes in its map of hashmasks.  It will then need to make a request to one of hte servers (preferably the one that previously held the hashmask), asking what the server is that controls that bucket.   The client should then receive connect information.   When it connects to that server, it should start getting notifications of new buckets that server is receiving.  Otherwise, the client can make additional requests to fill holes in its hashmask mapping.
 
