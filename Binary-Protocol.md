@@ -96,7 +96,6 @@ Note: client developers only need to care about the commands marked with 'Y' in 
 | 2320 | Y | [command_list_remove_byhash](#command_list_remove_byhash)       |
 | 2400 | Y | [command_delete](#command_delete)                               |
 | 2500 | Y | [command_set_keyvalue](#command_set_keyvalue)                   |
-| 2510 | Y | [command_set_keyvalue_int](#command_set_keyvalue_int)           |
 | 2520 | Y | [command_get_keyvalue](#command_get_keyvalue)                   |
 | 2530 | Y | [command_delete_keyvalue](#command_delete_keyvalue)             |
 | 2600 | Y | [command_int_incr](#command_int_incr)                           |
@@ -1025,22 +1024,6 @@ Returns:
 * [response_keyvalue_hash](#response_keyvalue_hash); the calculated hash of the string provided.
 
 ***
-### command_set_keyvalue_int
-
-Similar to [command_set_keyvalue](#command_set_keyvalue) but provides an integer instead of a string.  This is because an integer or a string can be used as a key.
-
-```
-Code: 0x2510
-```
-
-Payload:
-* integer; expiry (in seconds, 0 indicates to never expire).
-* long; keyvalue
-
-Returns:
-* [response_keyvalue_hash](#response_keyvalue_hash); the calculated hash of the string provided.
-
-***
 ### command_get_keyvalue
 
 Get the keyvalue based on the provided hash.  If the keyvalue was stored as a string, a string will be returned, and if it was stored as an integer, an integer will be returned.
@@ -1052,8 +1035,7 @@ Payload:
 
 Returns:
 * [response_keyvalue](#response_keyvalue); if stored as string
-* [response_keyvalue_int](#response_keyvalue_int); if stored as an integer
-* [response_fail]; if the keyvalue was not found.
+* [response_fail](#response_fail); if the keyvalue was not found.
 
 
 ***
@@ -1585,13 +1567,4 @@ Code: 0x0020
 ```
 Payload:
 * string; keyvalue
-
-***
-### response_keyvalue_int
-Returns the stored integer associated with a particular keyvalue hash.
-```
-Code: 0x0021
-```
-Payload:
-* long; keyvalue
 
