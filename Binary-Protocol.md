@@ -108,7 +108,6 @@ Note: client developers only need to care about the commands marked with 'Y' in 
 | 3040 |   | [command_sync_list_delete](#command_sync_list_delete)           |
 | 3050 |   | [command_sync_delete](#command_sync_delete)                     |
 | 3060 |   | [command_sync_keyvalue](#command_sync_keyvalue)                 |
-| 3070 |   | [command_sync_keyvalue_int](#command_sync_keyvalue_int)         |
 | 3080 |   | [command_sync_keyvalue_delete](#command_sync_keyvalue_delete)   | 
 | 30A0 |   | [command_sync_unlock](#command_sync_unlock)                     |
 
@@ -328,8 +327,11 @@ Replies:
 
 ***
 ### command_server_hello
-This command is used by a server when it is connecting to another server.  It will include the
+This command is used by a server when it is connecting to another server.  It will include its own
 connection string so that the cluster can publish it to clients and other servers. 
+
+The second parameter is an authentication string.  This must be compatible with whatever 
+authentication scheme the node is using, which is generally cluster-wide.
 
 ```
 Code: 0x0060
@@ -1223,24 +1225,8 @@ Code: 0x3060
 
 Payload:
 * long; hash
+* int; expires
 * string; keyvalue
-
-Returns:
-* [response_ok](#response_ok); if this node is accepting data for this bucket.
-* [response_fail](#response_fail); if unable to process for any reason.
-
-*** 
-### command_sync_keyvalue_int
-
-Add or update a KeyValue. 
-
-```
-Code: 0x3070
-```
-
-Payload:
-* long; hash
-* long; value
 
 Returns:
 * [response_ok](#response_ok); if this node is accepting data for this bucket.
