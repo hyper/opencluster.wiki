@@ -37,9 +37,7 @@ All communications begin with a 12-byte header.
 * All commands require a reply.
 * A command can generate different replies as needed.
 * A single 'command' will always return a single 'reply', although it may trigger further commands to come.
-
-The commands are: 
-Note: client developers only need to care about the commands marked with 'Y' in the (C) column.
+* Some commands are only client-to-server, and some are server-to-client, and a few are both.  Client libraries do not have to implement every command listed here.
 
 
 | ID (in HEX)  | Description                                             |
