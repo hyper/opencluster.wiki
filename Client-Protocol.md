@@ -18,8 +18,8 @@ Therefore some strict rules regarding future changes is required.
 * Communications are broken up into two steps.  A 'command' which could otherwise be called a request, and a 'Reply'.   A command should always result in a single reply. If a command should result in a number of logical pieces (such as retrieving a full map), then those pieces would be wrapped in a container within the reply, or be delivered as multiple unsolicited commands seperate to the reply.
 * Payloads will never have a dynamic number of elements.   It can have dynamically sized strings, but it will never have an unspecified number of items.  For example, you cannot have a payload that specifies a count, and then that many strings.
 * All integers are to be transmitted using network-byte-order.
-* All strings are transmitted with a 4-byte int which indicates the length of the string, followed by
-* the string data itself.  Strings are not null-terminated.
+* All strings are transmitted with a 4-byte int which indicates the length of the string, followed by the string data itself.  
+* Strings are not null-terminated.
 
 # The Header
 
