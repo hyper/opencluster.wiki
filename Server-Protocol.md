@@ -341,7 +341,7 @@ Payload:
 * string; [Server Authentication](Server-Authentication).
 
 Replies:
-* [response_connect_info](#response_connect_info); if the authentication was successful
+* [response_ok](#response_ok); if the authentication was successful
 * [response_fail](#response_fail); if the authentication failed, or any other fault.
 
 ***
