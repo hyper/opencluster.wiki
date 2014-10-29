@@ -40,47 +40,46 @@ All communications begin with a 12-byte header.
 * Some commands are only client-to-server, and some are server-to-client, and a few are both.  Client libraries do not have to implement every command listed here.
 
 
-| ID (in HEX)  | Description                                             |
-|------|-----------------------------------------------------------------|
-|      | **Handshake**                                                   |
-| 0010 | [command_hello](#command_hello)                                 |
-| 0020 | [command_capabilities](#command_capabilities)                   |
-| 0030 | [command_shutting_down](#command_shutting_down)                 |
-| 0040 | [command_goodbye](#command_goodbye)                             |
-| 0050 | [command_ping](#command_ping)                                   |
-| 0070 | [command_request_serverinfo](#command_request_serverinfo)       |
-| 0080 | [command_hashmask](#command_hashmask)                           |
-|      | **Node Operations**                                             |
-| 0200 | [command_control](#command_control)                             |
-| 0210 | [command_snapshot_control](#command_snapshot_control)           |
-|      | **Locking**                                                     |
-| 1000 | [command_lock](#command_lock)                                   |
-| 1010 | [command_lock_wait](#command_lock_wait)                         |
-| 1020 | [command_unlock](#command_unlock)                               |
-| 1030 | [command_lock_touch](#command_lock_touch)                       |
-| 1040 | [command_lock_expired](#command_lock_expired)                   |
-|      | **Subscription Events**                                         |
-| 1100 | [command_subscribe](#command_subscribe)                         |
-| 1110 | [command_unsubscribe](#command_unsubscribe)                     |
-| 1200 | [command_event_added](#command_event_added)                     |
-| 1210 | command_event_deleted                                           |
-| 1220 | command_event_modified                                          |
-| 1230 | command_event_expired                                           |
-|      | **Data Operations**                                             |
-| 2000 | [command_get_type](#command_get_type)                           |
-| 2010 | [command_get_int](#command_get_int)                             |
-| 2020 | [command_get_string](#command_get_string)                       |
-| 2030 | [command_get_string_substr](#command_get_string_substr)         |
-| 2040 | [command_get_string_length](#command_get_string_length)         |
-| 2200 | [command_set_int](#command_set_int)                             |
-| 2210 | [command_set_string](#command_set_string)                       |
-| 2220 | command_set_substr                                              |
-| 2400 | [command_delete](#command_delete)                               |
-| 2500 | [command_set_keyvalue](#command_set_keyvalue)                   |
-| 2520 | [command_get_keyvalue](#command_get_keyvalue)                   |
-| 2530 | [command_delete_keyvalue](#command_delete_keyvalue)             |
-| 2600 | [command_int_incr](#command_int_incr)                           |
-| 2610 | [command_int_decr](#command_int_decr)                           |
+| ID (in HEX) | | Description                                             |
+|------|--------|-----------------------------------------------------------------|
+|      |        | **Handshake**                                                   |
+| 0010 | C -> S | [command_hello](#command_hello)                                 |
+| 0020 | C -> S | [command_capabilities](#command_capabilities)                   |
+| 0030 | S -> C | [command_shutting_down](#command_shutting_down)                 |
+| 0040 | C -> S | [command_goodbye](#command_goodbye)                             |
+| 0050 | C -> S | [command_ping](#command_ping)                                   |
+| 0070 | C -> S | [command_request_serverinfo](#command_request_serverinfo)       |
+| 0080 | S -> C | [command_hashmask](#command_hashmask)                           |
+|      |        | **Node Operations**                                             |
+| 0200 | C -> S | [command_control](#command_control)                             |
+|      |        | **Locking**                                                     |
+| 1000 | C -> S | [command_lock](#command_lock)                                   |
+| 1010 | C -> S | [command_lock_wait](#command_lock_wait)                         |
+| 1020 | C -> S | [command_unlock](#command_unlock)                               |
+| 1030 | C -> S | [command_lock_touch](#command_lock_touch)                       |
+| 1040 | C -> S | [command_lock_expired](#command_lock_expired)                   |
+|      |        | **Subscription Events**                                         |
+| 1100 | C -> S | [command_subscribe](#command_subscribe)                         |
+| 1110 | C -> S | [command_unsubscribe](#command_unsubscribe)                     |
+| 1200 | S -> C | [command_event_added](#command_event_added)                     |
+| 1210 | S -> C | command_event_deleted                                           |
+| 1220 | S -> C | command_event_modified                                          |
+| 1230 | S -> C | command_event_expired                                           |
+|      |        | **Data Operations**                                             |
+| 2000 | C -> S | [command_get_type](#command_get_type)                           |
+| 2010 | C -> S | [command_get_int](#command_get_int)                             |
+| 2020 | C -> S | [command_get_string](#command_get_string)                       |
+| 2030 | C -> S | [command_get_string_substr](#command_get_string_substr)         |
+| 2040 | C -> S | [command_get_string_length](#command_get_string_length)         |
+| 2200 | C -> S | [command_set_int](#command_set_int)                             |
+| 2210 | C -> S | [command_set_string](#command_set_string)                       |
+| 2220 | C -> S | command_set_substr                                              |
+| 2400 | C -> S | [command_delete](#command_delete)                               |
+| 2500 | C -> S | [command_set_keyvalue](#command_set_keyvalue)                   |
+| 2520 | C -> S | [command_get_keyvalue](#command_get_keyvalue)                   |
+| 2530 | C -> S | [command_delete_keyvalue](#command_delete_keyvalue)             |
+| 2600 | C -> S | [command_int_incr](#command_int_incr)                           |
+| 2610 | C -> S | [command_int_decr](#command_int_decr)                           |
 
 ```
 Note: To promote performance on the server, CommandID's less than 0x1000 do not 
@@ -90,9 +89,11 @@ Note: To promote performance on the server, CommandID's less than 0x1000 do not
       expensive processing pipeline.
 ```
 
-# RESULT CODES
+# RESPONSE CODES
 
-When commands are given, the result code field in the header is zero.  When the operation is completed and a reply is given, the command code remains in the header, but the result code will specify the result of the action.  The payload for a given result code will always be the same.
+When commands are given, the result code field in the header is zero.  When the operation is 
+completed and a reply is given, the command code remains in the header, but the result code will 
+specify the result of the action.  The payload for a given result code will always be the same.
 
 
 | Code | Response                                                                  |
@@ -130,7 +131,7 @@ Hint:
 These data types are also used for parameter passing in network operations.
 ```
     
-| Type    | Bytes      | Storable | Details                                                                   |
+| Type    | Bytes      | Storable | Details                                             |
 |---------|------------|----------| ----------------------------------------------------|
 | Short   |  2         | No       | A 16-bit integer, only used in command parameters.  |
 | Integer |  4         | No       | A regular (32-bit) integer, signed.                 |
@@ -318,33 +319,11 @@ Replies:
 
 
 ***
-### command_snapshot_control
-A snapshot is triggered using a single [command_control](#command_control) to one of the nodes, but these commands are sent around to all the different nodes when they move to the different phases.   This means that when a node moves to a new phase in the snapshot process, it sends one of these commands to every single other server node in the cluster.
-This command is used by the server nodes to control the snapshot creation process.
-See [Data-Snapshots](Data-Snapshots)
-
-If the snapshot process is unable to continue for any reason (could be out of disk space, etc), it should return a fail.  The node should also return a fail to any other nodes that ask and the snapshot should be aborted.
-
-If there are any nodes that do not have enough disk space to store their part of the cluster, those nodes should be shutdown prior to the snapshot so that the data it holds can be snapshotted from nodes that do have enough disk space.
-
-```
-Code: 0x0210
-```
-
-Payload: 
-* long - phase
-
-Replies:
-* [response_ok](#response_ok);
-* [response_fail](#response_fail); if the server is going offline for any reason, which it shouldn't be during a snapshot process.  If any node returns this, the snapshot process should really abort.
-
-
-***
 ### command_lock
 
 Set a cluster-wide lock.  Does not actually restrict access, but it is a mechanism where developers can co-ordinate the activities of multiple clients in regards to the cluster.  
 * If successful, this command will return a lock code.  This code must be used to unlock the lock.  This is so that other processes dont unlock something that it didnt lock.  
-* If the lock already exists, this will return a response_fail.  The client is then encouraged to try again.  
+* If the lock already exists, this will return a response_fail.  The client is then encouraged to try again.
 * If the server is unable to accept the lock, it will return immediately with response_fail.  If you want the server to wait until the lock becomes available, then you should use [command_lock_wait](#command_lock_wait).  
 * 
 ```
@@ -486,7 +465,7 @@ Replies:
 
 ***
 ### command_event_modified
-When a singular item is is modified or activity occurs on a list, this command is sent to the client that initiated the subscription.
+When a singular item is is modified, this command is sent to the client that initiated the subscription.
 
 ```
 Code: 0x1220
@@ -635,7 +614,7 @@ Replies:
 ***
 ### command_set_string
 
-Set a variable length string.  If this is used to overwrite a value, it will also override the type.  In other words, if if the existing value is an integer or list, after this operation, the stored value will be a string.  It does not convert between types.
+Set a variable length string.  If this is used to overwrite a value, it will also override the type.  In other words, if if the existing value is an integer, after this operation, the stored value will be a string.  It does not convert between types.
 
 ```
 Code: 0x2210
