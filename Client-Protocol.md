@@ -630,6 +630,31 @@ Replies:
 * [response_ok](#response_ok); there is no reason why this would fail.
 
 ***
+### command_set_substr
+Set a partial section of a string.  Care needs to be taken when using this operation.   [command_cas_set_substr](#command_cas_set_substr) might be a better option.
+
+If the starting position is 0, and the value doesn't already exist, then this operation is essentially the same as [command_set_string](#command_set_string).
+Otherwise, this command will fail if the value doesn't already exist, or if the existing value is the wrong data type (an integer).
+
+If the string exists, but is not already long enough to replace, this command will make the string longer.   
+
+```
+Code: 0x2220
+```
+
+Payload:
+* long; map hash
+* long; key hash
+* integer; expires (in seconds from now, 0 means it never expires, -1 means keep existing expiry)
+* integer; starting position
+* string; value portion to be stored.
+
+Replies:
+* [response_ok](#response_ok); if the new string portion was stored successfully.
+* [response_wrongtype](#response_wrongtype); if the existing value is not a string.
+* [response_notexist](#response_notexist); if the string doesn't exist and starting position was not 0.
+
+***
 ### command_delete
 
 Remove a value from the cluster.  Note that there is no such thing as an empty map.  If the last item from a map is removed, essentially the whole map is removed.  Also, this process will not automatically remove any keyvalues that have been stored using [command_set_keyvalue](#command_set_keyvalue).   
@@ -638,7 +663,7 @@ The command will not return until the item has been removed from the active clus
 
 The server does not support non-waiting deletes, but the client implementation does not have to wait for a succesful reply before moving on to other things.
 
-NOTE: Items that have been expected to have expired, do not also need to be specifically deleted.  Expired items are gone when they expire.   The expired items may not be removed from the server straight away, but will eventually be cleaned up... so depending on your usage patterns, it may be beneficial to delete items even if you expect them to have expired, as it will force those items to be cleaned up.   This only applies under certain circumstances where the server is under preasure because of the way you use it.
+NOTE: Items that have been expected to have expired, do not also need to be specifically deleted.  Expired items are gone when they expire.   Internally though, the expired items may not be removed from the server straight away, but will eventually be cleaned up... so depending on your usage patterns, it may be beneficial to delete items even if you expect them to have expired, as it will force those items to be cleaned up.   This only applies under certain circumstances where the server is under pressure because of the way you use it.
 
 ```
 Code: 0x2400

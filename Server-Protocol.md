@@ -42,36 +42,33 @@ The commands are:
 Note: client developers only need to care about the commands marked with 'Y' in the (C) column.
 
 
-| ID (in HEX)  | C | Description                                             |
-|------|---|-----------------------------------------------------------------|
-|      |   | **Handshake**                                                   |
-| 0060 |   | [command_server_hello](#command_server_hello)                   |
-| 0020 | Y | [command_capabilities](#command_capabilities)                   |
-| 0030 | Y | [command_shutting_down](#command_shutting_down)                 |
-| 0040 | Y | [command_goodbye](#command_goodbye)                             |
-| 0050 | Y | [command_ping](#command_ping)                                   |
-| 0070 | Y | [command_request_serverinfo](#command_request_serverinfo)       |
-| 0080 | Y | [command_hashmask](#command_hashmask)                           |
-|      |   | **Node Synchronisation**                                        |
-| 0100 |   | [command_req_loadlevels](#command_req_loadlevels)               |
-| 0110 |   | [command_accept_bucket](#command_accept_bucket)                 |
-| 0120 |   | [command_control_bucket](#command_control_bucket)               |
-| 0130 |   | [command_finalise_migration](#command_finalise_migration)       |
-| 0140 |   | [command_promote_bucket](#command_promote_bucket)               |
-| 0150 |   | [command_remove_bucket](#command_remove_bucket)                 |
-|      |   | **Node Operations**                                             |
-| 0200 | Y | [command_control](#command_control)                             |
-| 0210 | Y | [command_snapshot_control](#command_snapshot_control)           |
-|      |   | **Sync Operations**                                             |
-| 3000 |   | [command_sync_int](#command_sync_int)                           |
-| 3010 |   | [command_sync_string](#command_sync_string)                     |
-| 3020 |   | [command_sync_list_insert](#command_sync_list_insert)           |
-| 3030 |   | [command_sync_list_replace](#command_sync_list_replace)         |
-| 3040 |   | [command_sync_list_delete](#command_sync_list_delete)           |
-| 3050 |   | [command_sync_delete](#command_sync_delete)                     |
-| 3060 |   | [command_sync_keyvalue](#command_sync_keyvalue)                 |
-| 3080 |   | [command_sync_keyvalue_delete](#command_sync_keyvalue_delete)   | 
-| 30A0 |   | [command_sync_unlock](#command_sync_unlock)                     |
+| ID (in HEX)  | Description                                             |
+|------|-----------------------------------------------------------------|
+|      | **Handshake**                                                   |
+| 0010 | [command_server_hello](#command_server_hello)                   |
+| 0020 | [command_capabilities](#command_capabilities)                   |
+| 0030 | [command_shutting_down](#command_shutting_down)                 |
+| 0040 | [command_goodbye](#command_goodbye)                             |
+| 0050 | [command_ping](#command_ping)                                   |
+| 0060 | [command_request_serverinfo](#command_request_serverinfo)       |
+| 0070 | [command_hashmask](#command_hashmask)                           |
+|      | **Node Synchronisation**                                        |
+| 0100 | [command_req_loadlevels](#command_req_loadlevels)               |
+| 0110 | [command_accept_bucket](#command_accept_bucket)                 |
+| 0120 | [command_control_bucket](#command_control_bucket)               |
+| 0130 | [command_finalise_migration](#command_finalise_migration)       |
+| 0140 | [command_promote_bucket](#command_promote_bucket)               |
+| 0150 | [command_remove_bucket](#command_remove_bucket)                 |
+|      | **Node Operations**                                             |
+| 0200 | [command_control](#command_control)                             |
+|      | **Sync Operations**                                             |
+| 1000 | [command_sync_int](#command_sync_int)                           |
+| 1010 | [command_sync_string](#command_sync_string)                     |
+| 1020 | [command_sync_delete](#command_sync_delete)                     |
+| 1030 | [command_sync_keyvalue](#command_sync_keyvalue)                 |
+| 1040 | [command_sync_keyvalue_delete](#command_sync_keyvalue_delete)   | 
+| 1080 | [command_sync_lock](#command_sync_lock)                         |
+| 1080 | [command_sync_unlock](#command_sync_unlock)                     |
 
 ```
 Note: To promote performance on the server, CommandID's less than 0x1000 do not 
@@ -156,7 +153,7 @@ The second parameter is an authentication string.  This must be compatible with 
 authentication scheme the node is using, which is generally cluster-wide.
 
 ```
-Code: 0x0060
+Code: 0x0010
 ```
 Payload:
 * string; [Connection String](Connection-String)
@@ -233,7 +230,7 @@ Replies:
 ### command_request_serverinfo
 This request asks the server to send server information for a particular hashmask.  It will return a [response_server_info](#response_server_info) with the information for the the primary and secondary servers that handle that hashmask. This is typically used by servers when they first connect to the cluster to get a full list of servers.
 ```
-Code: 0x0070
+Code: 0x0060
 ```
 Payload:
 * long; hash to look up
@@ -246,7 +243,7 @@ Replies:
 ### command_hashmask
 Sent from a server node to all connected nodes, indicating an updated hashmask.   Server nodes would need to keep track of the hashmasks to know which server to talk to.
 ```
-Code: 0x0080
+Code: 0x0070
 ```
 Payload:
 * long - mask
@@ -376,27 +373,6 @@ Replies:
 * [response_fail](#response_fail); if authentication failed.
 
 
-***
-### command_snapshot_control
-A snapshot is triggered using a single [command_control](#command_control) to one of the nodes, but these commands are sent around to all the different nodes when they move to the different phases.   This means that when a node moves to a new phase in the snapshot process, it sends one of these commands to every single other server node in the cluster.
-This command is used by the server nodes to control the snapshot creation process.
-See [Data-Snapshots](Data-Snapshots)
-
-If the snapshot process is unable to continue for any reason (could be out of disk space, etc), it should return a fail.  The node should also return a fail to any other nodes that ask and the snapshot should be aborted.
-
-If there are any nodes that do not have enough disk space to store their part of the cluster, those nodes should be shutdown prior to the snapshot so that the data it holds can be snapshotted from nodes that do have enough disk space.
-
-```
-Code: 0x0210
-```
-
-Payload: 
-* long - phase
-
-Replies:
-* [response_ok](#response_ok);
-* [response_fail](#response_fail); if the server is going offline for any reason, which it shouldn't be during a snapshot process.  If any node returns this, the snapshot process should really abort.
-
 
 ***
 ### command_sync_int
@@ -404,7 +380,7 @@ Replies:
 Sync an integer (64-bit) key/value, overwriting if it exists.
 
 ```
-Code: 0x3000
+Code: 0x1000
 ```
 
 Payload:
@@ -423,35 +399,13 @@ Replies:
 Sync a string key/value, overwriting if it exists.
 
 ````
-Code: 0x3010
+Code: 0x1010
 ```
 
 Payload:
 * long; map hash
 * long; key hash
 * integer; expires (in seconds from now, 0 means it never expires)
-* string; value (to be stored).
-
-Replies:
-* [response_ok](#response_ok); if this node is accepting data for this bucket.
-* [response_fail](#response_fail); if unable to store the data for some reason.
-
-***
-### command_sync_list_insert
-
-Insert a string into the list at a particular position.  Existing entries after this one will need to be moved down.
-
-The Expiry specified, is for the entire list, not just for the entry that is being inserted.
-
-````
-Code: 0x3020
-```
-
-Payload:
-* long; map hash
-* long; key hash
-* integer; expires (in seconds from now, 0 means it never expires)
-* integer; position (absolute)
 * string; value (to be stored).
 
 Replies:
@@ -464,7 +418,7 @@ Replies:
 Delete a key/value entry.
 
 ```
-Code: 0x3050
+Code: 0x1020
 ```
 
 Payload:
@@ -481,7 +435,7 @@ Returns:
 Add or update a KeyValue.
 
 ```
-Code: 0x3060
+Code: 0x1030
 ```
 
 Payload:
@@ -499,7 +453,7 @@ Returns:
 Delete a Keyvalue entry.
 
 ```
-Code: 0x3080
+Code: 0x1040
 ```
 
 Payload:
@@ -515,7 +469,7 @@ Returns:
 Sync a lock that is previously set.  Includes the key to unlock it.
 
 ```
-Code: 0x3090
+Code: 0x1050
 ```
 
 Payload:
@@ -532,7 +486,7 @@ Returns:
 Release a lock that currently exists.
 
 ```
-Code: 0x30A0
+Code: 0x1060
 ```
 
 Payload:

@@ -6,7 +6,7 @@ OpenCluster can generate snapshots while it is running with minimal impact to pe
 
 If a snapshot is triggered, a command [command_snapshot_control](Binary-Protocol#command_snapshot_control) will be sent to each server.
 
-First, all cluster nodes will report that they are not currently migrate any buckets to other server.  They will block all future bucket migrations unto the snapshot is complete.
+First, all cluster nodes will report that they are not currently migrate any buckets to other server.  They will block all future bucket migrations until the snapshot is complete.
 
 When the cluster is in a consistant state, it will block any future locks (optionally) and will wait until all exiting locks expire.
 
@@ -29,7 +29,7 @@ Each server node will:
   * Create a 'Pending' queue of changes, and store new updates in the pending queue.
   * Allow Locks to process again.
   * Store the data tree to disk (only primary buckets will be saved).
-  * Announce that this node has has finished storing the first phase.
+  * Announce that this node has finished storing the first phase.
   * Wait for all nodes to announced they have finished writing the initial data tree dump
 * **Phase 4**
   * If option is set to ignore Lock states, 
@@ -43,12 +43,10 @@ Each server node will:
   * Replay the data from the Pending queue into the data tree.
   * Allow data updates.
   * Allow Locks (if locks were disabled).
-  * Store the pending data to the snapshot files.
-  * Write to disk all the changes in the pending queue.
   * Send message to all nodes saying that snapshot process is complete.
   * Wait for all other nodes to announce their snapshot process is complete.
 * **Phase 6**
-  * If 'shutdown' flag was set, shutdown the node without storing buckets.
+  * If 'shutdown' flag was set, shutdown the node without storing buckets, and without restructuring the cluster.
 
 
 This should store to disk, on each server, a complete state of the cluster before it shutdown.
@@ -64,7 +62,7 @@ When each node has finished injecting data, it will announce that it has finishe
 
 ### Alternate starting.
 
-Alternatively, the files that were created during the persist can be copied to a single location and can be injected into an empty cluster using an [Injector](Injector) tool.  The injector will be able to push that data into either a node in the cluster, or to the Connector between clusters.  
+Alternatively, the files that were created during the persist can be copied to a single location and can be injected into an empty cluster using an [Injector](Injector) tool.  The injector will be able to push that data into either a node in the cluster, or to the Connector between clusters.
 
 ### Snapshot and shutdown.
 
@@ -98,11 +96,7 @@ The data from the cluster is stored into the files using a very simple protocol.
 | 2  | Current Time     |
 | 10 | Integer          |
 | 11 | String           |
-| 12 | Delete Item      |
-| 20 | List Add String  |
-| 21 | List Del String  |
 | 30 | KeyValue         |
-| 31 | Delete KeyValue  |
 
 Notes:
 * Some items add entries to the cluster and some remove entries.  This is because the snapshot is stored in two phases.  First it stores what is currently in the data trees, and while it is doing that, pending changes are kept in a queue.  When the initial save is complete, then the queued items are processed and stored to the snapshot, which might include deleting items from the cluster. 
