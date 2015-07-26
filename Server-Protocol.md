@@ -16,10 +16,10 @@ Therefore some strict rules regarding future changes is required.
 * If new functionality is required; new commands (and possibly replies) are required.  Do not make changes (or even expand) existing commands and replies.  Do not add new  replies to an existing command.
 * If you want different data in a reply from an existing command, then you need to create a new command.  When a client submits a command, it expects the certain replies to be in a particular format, and should not receive something different.
 * Communications are broken up into two steps.  A 'command' which could otherwise be called a request, and a 'Reply'.   A command should always result in a single reply. If a command should result in a number of logical pieces (such as retrieving a full map), then those pieces would be wrapped in a container within the reply.
-* Payloads will never have a dynamic number of elements.   It can have dynamically sized strings, but it will never have an unspecified number of items.  For example, you cannot have a payload that specifies a count, and then that many strings.
+* Payloads will never have a dynamic number of elements.   It can have dynamically sized strings, but it will never have an unspecified number of items.  For example, you cannot have a payload that specifies a count, and then that many strings.  The only exception to this, is if the reply is wrapped in some other container (such as JSON) that is presented as a single string.
 * All integers are to be transmitted using network-byte-order.
-* All strings are transmitted with a 4-byte int which indicates the length of the string, followed by
-* the string data itself.  Strings are not null-terminated.
+* All strings are transmitted with a 4-byte int which indicates the length of the string, followed by the string data itself.  
+* Strings are not null-terminated.
 
 # The Header
 

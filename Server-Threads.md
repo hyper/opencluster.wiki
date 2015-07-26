@@ -1,7 +1,7 @@
 ===================================================================================================
 Threading model
 
-Brian: is a server going to have one threadservicing all caches/cached items or one thread per cache/cached items
+Brian: is a server going to have one thread servicing all caches/cached items or one thread per cache/cached items
 
 ----------------------------------------------------------------------------------------------------
 

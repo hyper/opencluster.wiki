@@ -60,7 +60,8 @@ All communications begin with a 12-byte header.
 | 1040 | C -> S | [command_lock_expired](#command_lock_expired)                   |
 |      |        | **Subscription Events**                                         |
 | 1100 | C -> S | [command_subscribe](#command_subscribe)                         |
-| 1110 | C -> S | [command_unsubscribe](#command_unsubscribe)                     |
+| 1110 | C -> S | [command_subscribe_full](#command_subscribe_full)               |
+| 1120 | C -> S | [command_unsubscribe](#command_unsubscribe)                     |
 | 1200 | S -> C | [command_event_added](#command_event_added)                     |
 | 1210 | S -> C | command_event_deleted                                           |
 | 1220 | S -> C | command_event_modified                                          |
@@ -73,7 +74,10 @@ All communications begin with a 12-byte header.
 | 2040 | C -> S | [command_get_string_length](#command_get_string_length)         |
 | 2200 | C -> S | [command_set_int](#command_set_int)                             |
 | 2210 | C -> S | [command_set_string](#command_set_string)                       |
-| 2220 | C -> S | command_set_substr                                              |
+| 2220 | C -> S | [command_set_substr](#command_set_substr)                       |
+| 2300 | C -> S | [command_cas_int](#command_cas_int)                             |
+| 2310 | C -> S | [command_cas_string](#command_cas_string)                       |
+| 2320 | C -> S | [command_cas_substr](#command_cas_substr)                       |
 | 2400 | C -> S | [command_delete](#command_delete)                               |
 | 2500 | C -> S | [command_set_keyvalue](#command_set_keyvalue)                   |
 | 2520 | C -> S | [command_get_keyvalue](#command_get_keyvalue)                   |
@@ -321,10 +325,11 @@ Replies:
 ***
 ### command_lock
 
-Set a cluster-wide lock.  Does not actually restrict access, but it is a mechanism where developers can co-ordinate the activities of multiple clients in regards to the cluster.  
-* If successful, this command will return a lock code.  This code must be used to unlock the lock.  This is so that other processes dont unlock something that it didnt lock.  
+Set a cluster-wide lock.  Does not actually restrict access, but it is a mechanism where developers can co-ordinate the activities of multiple clients in regards to the cluster.
+* If successful, this command will return a lock code.  This code must be used to unlock the lock.  This is so that other processes dont unlock something that it didnt lock.
 * If the lock already exists, this will return a response_fail.  The client is then encouraged to try again.
-* If the server is unable to accept the lock, it will return immediately with response_fail.  If you want the server to wait until the lock becomes available, then you should use [command_lock_wait](#command_lock_wait).  
+* The client does not have to remain connected to the cluster for the lock to remain.
+* If the server is unable to accept the lock, it will return immediately with response_fail.  If you want the server to wait until the lock becomes available, then you should use [command_lock_wait](#command_lock_wait).
 * 
 ```
 Code: 0x1000
@@ -401,9 +406,9 @@ Replies:
 ### command_subscribe
 Subscribe to be notified of activity on a keyhash.   The subscription is only valid while the client maintains a connection to the server.   If the client is using direct connections to each node, when the items move to different server nodes (client receives updated hashmasks), then the client could subscribe for the item on the other server node.   Events will still be relayed however.
 
-If the item being subscribed to does not exist (or has expired), the subscription still succeeds and the client will be notified when a new item is added.
+If the map doesn't exist (or all items in it have expired), the subscription still succeeds and the client will be notified when a new item is added.
 
-When activity happens on the specified key, it will send one of the following commands to the client.
+When activity happens on the specified map, it will send one of the following commands to the client.
 * [command_event_deleted](#command_event_deleted)
 * [command_event_modified](#command_event_modified)
 * [command_event_expired](#command_event_expired)
@@ -413,7 +418,20 @@ Code: 0x1100
 ```
 Payload:
 * long; maphash
-* long; keyhash
+
+Replies:
+* [response_ok](#response_ok);
+
+
+***
+### command_subscribe_full
+Subscribe to be notified of activity on a maphash. This command is just like [command_subscribe](#command_subscribe) except it will generate events for the data already in the specified map.
+
+```
+Code: 0x1110
+```
+Payload:
+* long; maphash
 
 Replies:
 * [response_ok](#response_ok);
@@ -423,7 +441,7 @@ Replies:
 ### command_unsubscribe
 Remove the subscription.
 ```
-Code: 0x1110
+Code: 0x1120
 ```
 Payload:
 * long; maphash
@@ -434,7 +452,7 @@ Replies:
 
 ***
 ### command_event_added
-When a new item of the specified hash is added to the cluster, this message is sent to the client that subscribed to it. 
+When a new item of the specified map is added to the cluster, this message is sent to the client that subscribed to it. 
 NOTE: That this command will be sent when an item of any type is added.
 ```
 Code: 0x1200
@@ -655,6 +673,82 @@ Replies:
 * [response_notexist](#response_notexist); if the string doesn't exist and starting position was not 0.
 
 ***
+### command_cas_int
+
+See [Check and Set](Check-and-Set).
+
+Set an integer if the value in the cluster has not changed.  The original value does not have to be an integer, it is simply matching the ValueHash that is supplied.
+
+```
+Code: 0x2300
+```
+
+Payload:
+* long; map hash
+* long; key hash
+* long; previous value hash.
+* integer; expires (in seconds from now, 0 means it never expires, -1 means keep existing expiry)
+* long; value (to be stored).
+
+Replies:
+* [response_ok](#response_ok); if the valuehash matched.
+* [response_fail](#response_fail); if the value in the cluster has changed, and the ValueHash no longer matches.
+
+
+***
+### command_cas_string
+
+See [Check and Set](Check-and-Set).
+
+Set a variable length string if the value in the cluster has not changed.
+
+```
+Code: 0x2310
+```
+
+Payload:
+* long; map hash
+* long; key hash
+* long; existing value hash
+* integer; expires (in seconds from now, 0 means it never expires, -1 means keep existing expiry)
+* string; value (to be stored).
+
+Replies:
+* [response_ok](#response_ok); 
+* [response_fail](#response_fail); if the stored item was not the same, 
+
+***
+### command_set_substr
+
+See [Check and Set](Check-and-Set).
+
+Set a partial section of a string, if the string has not changed.    NOTE: That this operation cannot be used multiple times using the same ValueHash.  The ValueHash will have changed after this operation has been performed.
+
+Some Constraints:
+* If the starting position is 0, and the value doesn't already exist, then this operation will fail.
+* If the existing entry is not a string, then this operation would fail.
+* If the string exists, but is not already long enough to replace, this command will make the string longer.   
+
+```
+Code: 0x2320
+```
+
+Payload:
+* long; map hash
+* long; key hash
+* long; existing value hash
+* integer; expires (in seconds from now, 0 means it never expires, -1 means keep existing expiry)
+* integer; starting position
+* string; value portion to be stored.
+
+Replies:
+* [response_ok](#response_ok); if the new string portion was stored successfully.
+* [response_fail](#response_fail); if the stored value has changed.
+* [response_wrongtype](#response_wrongtype); if the existing value is not a string.
+* [response_notexist](#response_notexist); if the string doesn't exist and starting position was not 0.
+
+
+***
 ### command_delete
 
 Remove a value from the cluster.  Note that there is no such thing as an empty map.  If the last item from a map is removed, essentially the whole map is removed.  Also, this process will not automatically remove any keyvalues that have been stored using [command_set_keyvalue](#command_set_keyvalue).   
@@ -680,9 +774,9 @@ Returns:
 ***
 ### command_set_keyvalue
 
-Set a keyvalue hash.   When items are stored in the cluster, they are referenced only by hashes.  For example, you may have a key of "CustomerID".  This gets converted into a hash which is a 64-bit number.   The server then does not actually know that the data is called "CustomerID".   If the client requires the actual "CustomerID" text to be stored in the cluster (as apposed to in code or config), then the client can set the keyvalue.  
+Set a keyvalue hash.   When items are stored in the cluster, they are referenced only by hashes.  For example, you may have a key of "CustomerID".  This gets converted into a hash which is a 64-bit number.   The server then does not actually know that the data is called "CustomerID".   If the client requires the actual "CustomerID" text to be stored in the cluster (as apposed to in code or config), then the client can set the keyvalue.
 
-An expiry can be set so that entries can be removed automatically after some time.  This may not be useful to everyone but allows for data to be cleaned up over time.  
+An expiry can be set so that entries can be removed automatically after some time.  This may not be useful to everyone but allows for data to be cleaned up over time.
 
 To avoid abusing this data set, the client node cannot specify the hash that they want the keyvalue to be stored against.  The server will calculate the the hash based on the data given.  The client will then be given the calculated hash.  The client can use this to verify that its hash calculation matches the servers.
 
